@@ -133,6 +133,7 @@ std::optional<ChatRequest> ConstrainChatRequest(
   if (!request.tools.empty() &&
       request.tool_choice != ChatRequest::ToolChoice::kNone) {
     std::vector<sampling::JsonConstraint::Tool> tools;
+    sampling::JsonConstraint::RequestWork work;
     const bool required =
         request.tool_choice == ChatRequest::ToolChoice::kRequired;
     const auto native_syntax = runner.ToolGrammarSyntax(request);
@@ -149,9 +150,9 @@ std::optional<ChatRequest> ConstrainChatRequest(
       const bool enforce = strict && strict->as_bool();
       auto schema = json::parse(tool.parameters_json);
       auto native = syntax ? sampling::JsonConstraint::ToolParameters(
-                                 schema, enforce, *syntax)
+                                 schema, enforce, *syntax, &work)
                            : sampling::JsonConstraint::ToolParameters(
-                                 schema, enforce, format);
+                                 schema, enforce, format, &work);
       tools.emplace_back(tool.name, std::move(native));
     }
     const bool parallel =
@@ -2276,9 +2277,11 @@ bool TextRunnerPool::AlignToLiveFrontier(
     std::shared_ptr<const TextPromptContext>& context,
     const std::vector<std::uint8_t>& selection,
     std::size_t& cache_prefix_tokens, bool chat_template) const {
+  // The limit is exclusive. MaxPromptTokens is below the context, and below the
+  // end of the shared state where that comes first.
   return impl_->component_cache->AlignToLiveFrontier(
-      prompt, context, cache_prefix_tokens,
-      impl_->validated.descriptor.max_context, chat_template, selection);
+      prompt, context, cache_prefix_tokens, MaxPromptTokens() + 1,
+      chat_template, selection);
 }
 
 }  // namespace gufo::server
