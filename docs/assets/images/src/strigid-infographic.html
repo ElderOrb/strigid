@@ -674,12 +674,12 @@
     <div class="kpi-card">
       <div class="kpi-top">
         <span class="kpi-label">8-Stream Concurrency</span>
-        <span class="badge badge-green">+22.0% · 270.1 16-Sess</span>
+        <span class="badge badge-green">+10.0% · 238.4 Dec</span>
       </div>
       <div>
-        <span class="kpi-num">214.2</span><span class="kpi-unit">tok/s</span>
+        <span class="kpi-num">214.4</span><span class="kpi-unit">tok/s</span>
       </div>
-      <div class="kpi-foot"><strong>158.8</strong> @ 2 · <strong>198.6</strong> @ 4 (<strong>215.1</strong> dec) · <strong>214.2 / 208.4</strong> @ 8 (<strong>230.4</strong> dec)</div>
+      <div class="kpi-foot"><strong>145.2 / 178.8 / 214.4</strong> @ 2/4/8 · <strong>198.6</strong> @ 4 ab · <strong>212.5 / 270.3</strong> 8/16-sess</div>
     </div>
 
     <div class="kpi-card">
@@ -690,7 +690,7 @@
       <div>
         <span class="kpi-num">2,726</span><span class="kpi-unit">tok/s</span>
       </div>
-      <div class="kpi-foot"><strong>2,726 tok/s</strong> @ 32k · <strong>2,645</strong> @ 100k · <strong>0.67 s</strong> warm · <strong>0.14 s / &minus;24%</strong> WMMA ViT</div>
+      <div class="kpi-foot"><strong>2,726 tok/s</strong> @ 32k · <strong>2,645</strong> @ 100k · <strong>0.67 s</strong> warm · <strong>0.16–1.15 s</strong> WMMA ViT</div>
     </div>
   </section>
 
@@ -735,14 +735,14 @@
           <div class="bar-val accent">158.5 tok/s</div>
         </div>
         <div class="bar-row">
-          <div class="bar-name">Concurrent — 4 Streams <span>(215.1 dec)</span></div>
+          <div class="bar-name">Concurrent — 4 Streams <span>(ab, +10% vs 180.5)</span></div>
           <div class="bar-track"><div class="bar-fill fill-dark" style="width: 90.3%;"></div></div>
           <div class="bar-val">198.6 tok/s</div>
         </div>
         <div class="bar-row">
-          <div class="bar-name"><strong>Concurrent — 8 Streams</strong> <span>(230.4 dec, +22%)</span></div>
-          <div class="bar-track"><div class="bar-fill fill-accent" style="width: 97.4%;"></div></div>
-          <div class="bar-val accent">214.2 tok/s</div>
+          <div class="bar-name"><strong>Concurrent — 8 Streams</strong> <span>(238.4 dec, +10.0%)</span></div>
+          <div class="bar-track"><div class="bar-fill fill-accent" style="width: 97.5%;"></div></div>
+          <div class="bar-val accent">214.4 tok/s</div>
         </div>
       </div>
 
@@ -804,7 +804,7 @@
       </div>
 
       <div class="rf-note">
-        <span><strong>10/10 GPU Oracles:</strong> <code>0</code> diffs across 16-sess <code>batch-check</code> (<code>270.1 tok/s</code>), <code>spec-check</code>, <code>rollback</code>, WMMA ViT &amp; 2-queue overlap.</span>
+        <span><strong>10/10 GPU Oracles:</strong> <code>0</code> diffs across 8/16-sess <code>batch-check</code> (<code>212.5 / 270.3</code>), <code>spec-check</code>, <code>rollback</code>, ViT &amp; 2-queue churn.</span>
         <span class="badge badge-green">0 Diffs · 2 HW Queues</span>
       </div>
     </div>
@@ -833,7 +833,7 @@
       <ul class="bullet-list">
         <li><strong>4.1× Tighter 16-Row 4-Bit RaBitQ ScreenHead:</strong> Shrinks LM-head candidates from <code>537 → 130/row</code> across up to 16 rows (<code>73.1 tok/s</code> pure AR).</li>
         <li><strong>Single-Launch AcceptBatch &amp; LanesFollow:</strong> Batches <code>GdpReplayRowsBatch</code>, <code>MqaStoreKv</code>, <code>GdpBatchMega</code> &amp; <code>MtpEmbedNormBatch</code> across all active sessions.</li>
-        <li><strong>214.2 Tok/s 8-Stream &amp; 270.1 Tok/s 16-Session:</strong> 16-lane <code>IdxScoreLanes</code> + reordered GDP waves lift 8-stream wall throughput by <code>+22.0%</code> (<code>230.4</code> decode).</li>
+        <li><strong>214.4 Tok/s 8-Stream &amp; 270.3 Tok/s 16-Session:</strong> Matched 8-stream HTTP rises <code>+10.0%</code> (<code>238.4</code> dec); 8-sess batch rises <code>+5.9%</code> (<code>212.5</code>) + new 16-lane mode.</li>
         <li><strong>Bounded JSON-Schema &amp; Coupled/Guided:</strong> Work-bounded schema compiler, Gumbel-max <code>CoupledSampling</code>, <code>131k</code> ring, and <code>128 MiB</code> <code>.sngram</code>.</li>
       </ul>
     </div>
@@ -861,12 +861,12 @@
           <span class="leg-item"><i class="swatch" style="background:#C83A22;"></i>3.1G ViT</span>
           <span class="leg-item"><i class="swatch" style="background:#1F5785;"></i>8×262k Demand</span>
           <span class="leg-item"><i class="swatch" style="background:#7D9EC0;"></i>16G Cache</span>
-          <span class="leg-item"><i class="swatch" style="background:#CBE0D2;border:1px solid #9BBCA6;"></i>50.0G+ Free</span>
+          <span class="leg-item"><i class="swatch" style="background:#CBE0D2;border:1px solid #9BBCA6;"></i>50.2G Free</span>
         </div>
       </div>
 
       <ul class="bullet-list">
-        <li><strong>1.32× Faster WMMA 30-Layer HIP ViT:</strong> RDNA 3.5 WMMA tiles + between-layer <code>YieldFn</code> cut <code>1024²</code>/<code>1540²</code> HTTP TTFT by <code>&minus;24.1%</code> (<code>0.14 s</code> @ <code>224²</code>).</li>
+        <li><strong>1.32× Faster WMMA 30-Layer HIP ViT:</strong> RDNA 3.5 WMMA tiles + between-layer <code>YieldFn</code> cut uncached <code>224²–1540²</code> HTTP TTFT by <code>&minus;14.9%</code> to <code>&minus;24.1%</code> (<code>0.158–1.155 s</code>).</li>
         <li><strong>Hardened Cache Relief + MiniMax-H3-Image:</strong> Crash-proof <code>ReclaimState</code> + streaming checksums trim cache in <code>&lt;0.8 s</code> for <code>1024×1024</code> diffusion (<code>21.7 GiB</code> free post-100k; <code>0.30 s</code> chat resume).</li>
       </ul>
     </div>
@@ -875,7 +875,7 @@
   <!-- FOOTER -->
   <footer class="footer">
     <span><strong>github.com/strigid-ai/strigid</strong> · Bundled <code>strigid-quantize-dense</code> + 10 GPU Oracles + Podman <code>Containerfile</code> (ROCm 10.1)</span>
-    <span>8-Stream: <strong>214.2 tok/s</strong> (230.4 dec) · <strong>50.0 GiB</strong> MemAvailable (8 slots) · Clean-room MIT</span>
+    <span>8-Stream: <strong>214.4 tok/s</strong> (238.4 dec) · <strong>50.2 GiB</strong> MemAvailable (8 slots) · Clean-room MIT</span>
   </footer>
 
 </div>

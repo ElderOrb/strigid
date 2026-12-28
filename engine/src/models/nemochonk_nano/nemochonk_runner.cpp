@@ -1597,12 +1597,6 @@ std::shared_ptr<ext::TextModelRunner> CreateNemoChonkTextRunner(
         *error = "nemochonk: " + why;
       return nullptr;
     }
-    server::Logger::Info(
-        "nemochonk",
-        access->engine->side_concurrent()
-            ? "event=side_stream concurrent=true"
-            : "event=side_stream concurrent=false: no separate hardware queue "
-              "found at load, decoding runs without weight prefetch");
     if (access->engine->expert_store()) {
       const ExpertStreamingDecision& d = access->engine->streaming_decision();
       const std::string resident =
@@ -1647,6 +1641,31 @@ std::shared_ptr<ext::TextModelRunner> CreateNemoChonkTextRunner(
       }
       vision->Upload();
     }
+    const bool at_init = access->engine->side_concurrent_at_init();
+    const bool after_load = at_init ? access->engine->ReprobeSideStream("after_vision_upload")
+                                    : access->engine->side_concurrent();
+    server::Logger::Info(
+        "nemochonk",
+        after_load
+            ? std::string("event=side_stream concurrent=true at_init=") +
+                  (at_init ? "true" : "false") + " after_load=true"
+            : std::string("event=side_stream concurrent=false at_init=") +
+                  (at_init ? "true" : "false") +
+                  " after_load=false: no separate hardware queue after load, "
+                  "decoding runs without weight prefetch");
+    access->engine->SetSideStreamObserver(
+        [](bool concurrent, std::uint64_t reprobes,
+           std::uint64_t transitions, const char* reason) {
+          const std::string msg =
+              std::string("event=side_stream_reprobe concurrent=") +
+              (concurrent ? "true" : "false") + " reason=" + reason +
+              " reprobes=" + std::to_string(reprobes) +
+              " transitions=" + std::to_string(transitions);
+          if (concurrent)
+            server::Logger::Info("nemochonk", msg);
+          else
+            server::Logger::Warn("nemochonk", msg);
+        });
     // The engine clamps the context to the GGUF's trained length: the
     // runner advertises that, so requests stop at the length limit.
     const auto context =

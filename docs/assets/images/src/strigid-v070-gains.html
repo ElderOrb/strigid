@@ -615,12 +615,12 @@
   <section class="kpi-grid">
     <div class="kpi-card accent-top">
       <div class="kpi-top">
-        <span class="kpi-label">8-Stream Concurrency</span>
-        <span class="badge badge-accent">230.4 Tok/s Decode</span>
+        <span class="kpi-label">8-Stream Matched Sweep</span>
+        <span class="badge badge-accent">238.4 Tok/s Decode</span>
       </div>
-      <div class="kpi-num">+22.0%</div>
-      <div class="kpi-transition"><span>175.60 →</span> 214.16 tok/s <span>(conc=8 T=0)</span></div>
-      <div class="kpi-foot"><strong>208.4 tok/s</strong> @ 8 T=1 (<strong>+21.0%</strong>) · <strong>198.6</strong> @ 4 (<strong>+6.3%</strong>) · <strong>270.1</strong> 16-sess GPU batch</div>
+      <div class="kpi-num">+10.0%</div>
+      <div class="kpi-transition"><span>195.00 →</span> 214.42 tok/s <span>(3,200 tok T=0)</span></div>
+      <div class="kpi-foot"><strong>+9.5%</strong> @ 8 T=1 (<strong>181.4</strong>) · <strong>+10.0%</strong> @ 4 ab (<strong>198.6</strong>) · <strong>+5.9%</strong> 8-sess batch</div>
     </div>
 
     <div class="kpi-card">
@@ -640,7 +640,7 @@
       </div>
       <div class="kpi-num">&minus;24.1%</div>
       <div class="kpi-transition"><span>1.521 s →</span> 1.155 s <span>(1024×1024 HTTP)</span></div>
-      <div class="kpi-foot"><strong>1540²:</strong> 3.76 → <strong>2.86 s</strong> (<strong>&minus;0.90 s</strong>) · <strong>640×480: &minus;20.5%</strong> · <strong>0.14 s</strong> @ 224² red</div>
+      <div class="kpi-foot"><strong>1540²:</strong> 3.76 → <strong>2.86 s</strong> (<strong>&minus;0.90 s</strong>) · <strong>224²:</strong> 0.185 → <strong>0.158 s</strong> (<strong>&minus;14.9%</strong>)</div>
     </div>
 
     <div class="kpi-card">
@@ -712,24 +712,24 @@
 
         <div class="pf-item">
           <div class="pf-head">
-            <span class="pf-name">16-Session Long-Ctx Batch <span>(9 Sessions &gt; 2,048)</span></span>
-            <span class="badge badge-green">+34.6% vs 8-Sess</span>
+            <span class="pf-name">8-Session GPU DecodeBatch <span>(Like-for-Like)</span></span>
+            <span class="badge badge-green">+5.9% · +16-Sess Mode</span>
           </div>
           <div class="pf-bars">
             <div class="pf-bar-line">
               <span class="ver-lbl">v0.6 8s</span>
-              <div class="track"><div class="fill-prev" style="width: 71.6%;"></div></div>
-              <span class="val-lbl">200.6 tok/s</span>
+              <div class="track"><div class="fill-prev" style="width: 74.2%;"></div></div>
+              <span class="val-lbl">200.6 tok/s (8s)</span>
             </div>
             <div class="pf-bar-line">
-              <span class="ver-lbl v7">v0.7 16s</span>
-              <div class="track"><div class="fill-v7-dark" style="width: 96.5%;"></div></div>
-              <span class="val-lbl v7">270.1 tok/s</span>
+              <span class="ver-lbl v7">v0.7 8s</span>
+              <div class="track"><div class="fill-v7-dark" style="width: 78.6%;"></div></div>
+              <span class="val-lbl v7">212.5 tok/s (8s)</span>
             </div>
           </div>
           <div class="pf-ttft">
-            <span>Coupled VerifyBatch: 263.6 tok/s · Greedy Verify: 205.0 tok/s</span>
-            <strong>16/16 Identical</strong>
+            <span>New 16-sess mode (9 &gt; 2,048 tok): 270.3 AR · 263.6 Coupled</span>
+            <strong>8/8 &amp; 16/16 Exact</strong>
           </div>
         </div>
       </div>
@@ -738,39 +738,39 @@
     <!-- Right: Decode & Concurrency Gains -->
     <div class="panel">
       <div class="panel-head">
-        <span class="panel-title">Decode &amp; Concurrency Throughput (v0.6.0 vs v0.7.0 IQ4_NL)</span>
-        <span class="panel-sub">Streaming HTTP tok/s · Identical Prompts &amp; Weights · Scale: 0–220 tok/s</span>
+        <span class="panel-title">Strictly Matched Decode &amp; Concurrency Throughput (v0.6.0 vs v0.7.0)</span>
+        <span class="panel-sub">Sweep-to-Sweep (100% Budget) &amp; Main-to-Main (ab) HTTP tok/s · Scale: 0–220 tok/s</span>
       </div>
 
       <div class="decode-table">
         <div class="dt-row">
-          <div class="dt-name">Concurrent — 8 Streams <span>(T=0)</span></div>
+          <div class="dt-name">8 Streams Sweep <span>(3,200 tok T=0)</span></div>
           <div class="dual-track">
-            <div class="mini-track"><div class="fill-prev" style="width: 79.8%;"></div></div>
-            <div class="mini-track"><div class="fill-v7-dark" style="width: 97.3%;"></div></div>
+            <div class="mini-track"><div class="fill-prev" style="width: 88.6%;"></div></div>
+            <div class="mini-track"><div class="fill-v7-dark" style="width: 97.5%;"></div></div>
           </div>
-          <div class="dt-nums">175.60 → <strong>214.16</strong></div>
-          <div class="dt-gain">+22.0%</div>
+          <div class="dt-nums">195.00 → <strong>214.42</strong></div>
+          <div class="dt-gain">+10.0%</div>
         </div>
 
         <div class="dt-row">
-          <div class="dt-name">Concurrent — 8 Streams <span>(T=1)</span></div>
+          <div class="dt-name">8 Streams Sweep <span>(3,200 tok T=1)</span></div>
           <div class="dual-track">
-            <div class="mini-track"><div class="fill-prev" style="width: 78.3%;"></div></div>
-            <div class="mini-track"><div class="fill-v7-blue" style="width: 94.7%;"></div></div>
+            <div class="mini-track"><div class="fill-prev" style="width: 75.3%;"></div></div>
+            <div class="mini-track"><div class="fill-v7-blue" style="width: 82.4%;"></div></div>
           </div>
-          <div class="dt-nums">172.25 → <strong>208.38</strong></div>
-          <div class="dt-gain">+21.0%</div>
+          <div class="dt-nums">165.58 → <strong>181.36</strong></div>
+          <div class="dt-gain">+9.5%</div>
         </div>
 
         <div class="dt-row">
-          <div class="dt-name">Concurrent — 4 Streams <span>(ab)</span></div>
+          <div class="dt-name">4 Streams Main <span>(llm-ab-bench)</span></div>
           <div class="dual-track">
-            <div class="mini-track"><div class="fill-prev" style="width: 84.9%;"></div></div>
+            <div class="mini-track"><div class="fill-prev" style="width: 82.0%;"></div></div>
             <div class="mini-track"><div class="fill-v7-dark" style="width: 90.3%;"></div></div>
           </div>
-          <div class="dt-nums">186.85 → <strong>198.56</strong></div>
-          <div class="dt-gain">+6.3%</div>
+          <div class="dt-nums">180.49 → <strong>198.56</strong></div>
+          <div class="dt-gain">+10.0%</div>
         </div>
 
         <div class="dt-row">
@@ -853,11 +853,11 @@
     <div class="lever">
       <div class="lever-head">
         <span class="lever-tag">LEVER 03</span>
-        <span class="badge badge-green">230.4 Tok/s Dec</span>
+        <span class="badge badge-green">238.4 Tok/s Dec</span>
       </div>
       <div class="lever-title">Single-Launch AcceptBatch &amp; LanesFollow</div>
       <p class="lever-desc">
-        Batches <code>GdpReplayRowsBatch</code>, <code>MqaStoreKv</code>, <code>MtpEmbedNormBatch</code> &amp; 16-lane <code>IdxScoreLanes</code>, lifting 8-stream HTTP throughput by <code>+22.0%</code>.
+        Batches <code>GdpReplayRowsBatch</code>, <code>MqaStoreKv</code> &amp; <code>MtpEmbedNormBatch</code> (<code>+10.0%</code> @ 4 ab &amp; 8 sweep, <code>+5.9%</code> 8-sess batch + 16-lane long-ctx mode).
       </p>
     </div>
 
@@ -875,7 +875,7 @@
 
   <!-- FOOTER -->
   <footer class="footer">
-    <span><strong>github.com/strigid-ai/strigid</strong> · Tag <code>v0.7.0</code> · Pure-AR <strong>73.1 tok/s</strong> · 8-Stream <strong>214.2 tok/s</strong> (208.4 T=1)</span>
+    <span><strong>github.com/strigid-ai/strigid</strong> · Tag <code>v0.7.0</code> · Settled Free RAM: <strong>50.54 → 50.19 GiB</strong> (+161 MiB GTT)</span>
     <span>30/30 JSON · 80/80 Tools (<strong>0.51 s</strong>) · Post-Image Chat Resume: <strong>0.30 s</strong> (<strong>21.7 GiB</strong> free)</span>
   </footer>
 

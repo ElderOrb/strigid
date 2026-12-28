@@ -1,7 +1,8 @@
-=== LIVE SERVER GPU_MAX_HW_QUEUES=2 SIDE_STREAM PROBE ===
-2026-12-27 22:54:14 [INFO] [gpu] event=queue_budget kind=llm observed=0 budget=8 expected_max=3 cap=2
-2026-12-27 22:54:34 [INFO] [nemochonk] event=side_stream concurrent=true
-2026-12-27 22:54:38 [INFO] [server] event=listening monotonic_us=236033279760 address=http://127.0.0.1:18735 max_connections=16 max_body_bytes=33554432
+=== LIVE SERVER GPU_MAX_HW_QUEUES=2 SIDE_STREAM PROBE & POST-IDLE LONGEVITY ===
+2026-12-28 00:42:35 [INFO] [gpu] event=queue_budget kind=llm observed=0 budget=8 expected_max=3 cap=2
+2026-12-28 00:42:57 [INFO] [nemochonk] event=side_stream concurrent=true at_init=true after_load=true
+2026-12-28 00:42:59 [INFO] [server] event=listening monotonic_us=242534118420 address=http://127.0.0.1:18735 max_connections=16 max_body_bytes=33554432
+Post-idle (11s sleep) 12k prefill+decode ok, usage: 12632 -> 89 (side_stream remained concurrent=true, 0 transitions)
 
 === MICRO-KERNEL & CONCURRENCY SUITES (activations, recurrence, indexer, stream-kernels, vision-kernels) ===
 --- strigid-activations-test ---
@@ -95,8 +96,8 @@ MoeGemm    rows   33: 0 of 25344 values differ (max 0), 25344 nonzero
 MoeGemm    rows  333: 0 of 255744 values differ (max 0), 255744 nonzero
 MoeGemm    rows 2048: 0 of 1572864 values differ (max 0), 1572864 nonzero
 PASS
-PASS: 1 queues, concurrent in 0 of 5 checks
-PASS: 2 queues, concurrent in 5 of 5 checks
+PASS: 1 queues, concurrent init 0/5, after 25-stream churn & idle 0/5
+PASS: 2 queues, concurrent init 5/5, after 25-stream churn & idle 5/5
 --- strigid-vision-kernels-test ---
 patches 2 x 2                      relative L2 0.00e+00, worst 0.00e+00 of the RMS
 patch embedding 2 x 2              relative L2 4.59e-07, worst 2.58e-06 of the RMS
@@ -481,7 +482,32 @@ Guided default T1 min_p .005 seed 2: 451 tokens (whole call: yes), AR 72.5 tok/s
 Guided seed 1, nothing proven: 620 tokens (whole call: yes), AR 56.1 tok/s (whole rows 56.4), chain 39.1 (1.00 tokens/step), Tree 37.6 (1.00); == whole-row rule: yes, chain == AR: yes, tree == AR: yes, batched == AR: yes; 3098 rows, 1.33 queries a row, 3098 not proven by the screen, 879 on the host
 guided selection: every path == whole rows: yes
 
-=== 95B 16-SESSION MULTI-USER BATCH ORACLE (strigid-batch-check, 9 sessions > 2048 tok) ===
+=== 95B 8-SESSION MULTI-USER BATCH ORACLE (strigid-batch-check --batch 8, like-for-like vs v0.6.0) ===
+session 0 (prompt 300): identical
+session 1 (prompt 2040): identical
+session 2 (prompt 2047): identical
+session 3 (prompt 2100): identical
+session 4 (prompt 777): identical
+session 5 (prompt 3000): identical
+session 6 (prompt 1500): identical
+session 7 (prompt 4096): identical
+serial 55.4 tok/s, batched 189.3 tok/s aggregate (x3.42)
+screened batched 212.5 tok/s aggregate, tokens == serial: yes
+spec session 0 (prompt 300): 11 tokens, identical
+spec session 1 (prompt 2040): 9 tokens, identical
+spec session 2 (prompt 2047): 9 tokens, identical
+spec session 3 (prompt 2100): 11 tokens, identical
+spec session 4 (prompt 777): 9 tokens, identical
+spec session 5 (prompt 3000): 10 tokens, identical
+spec session 6 (prompt 1500): 11 tokens, identical
+spec session 7 (prompt 4096): 11 tokens, identical
+spec: one Verify per session 78.6 tok/s, VerifyBatch 194.4 tok/s aggregate (x2.47)
+spec: batched drafts == per-session drafts: yes
+draft lanes (greedy and top 32, 3 steps) == per session: yes
+coupled: one-token decoding 71.2 tok/s, VerifyBatch 159.5 tok/s aggregate (1.20 tokens/step a session), batched == serial: yes
+batched == serial: yes
+
+=== 95B 16-SESSION MULTI-USER BATCH ORACLE (strigid-batch-check --batch 16, 9 sessions > 2048 tok) ===
 session 0 (prompt 300): identical
 session 1 (prompt 2040): identical
 session 2 (prompt 2047): identical
@@ -498,8 +524,8 @@ session 12 (prompt 1900): identical
 session 13 (prompt 2300): identical
 session 14 (prompt 3900): identical
 session 15 (prompt 2200): identical
-serial 55.5 tok/s, batched 248.8 tok/s aggregate (x4.48)
-screened batched 270.1 tok/s aggregate, tokens == serial: yes
+serial 55.5 tok/s, batched 249.2 tok/s aggregate (x4.49)
+screened batched 270.3 tok/s aggregate, tokens == serial: yes
 spec session 0 (prompt 300): 6 tokens, identical
 spec session 1 (prompt 2040): 6 tokens, identical
 spec session 2 (prompt 2047): 6 tokens, identical
@@ -516,8 +542,8 @@ spec session 12 (prompt 1900): 6 tokens, identical
 spec session 13 (prompt 2300): 6 tokens, identical
 spec session 14 (prompt 3900): 6 tokens, identical
 spec session 15 (prompt 2200): 6 tokens, identical
-spec: one Verify per session 55.6 tok/s, VerifyBatch 205.0 tok/s aggregate (x3.68)
+spec: one Verify per session 55.6 tok/s, VerifyBatch 204.9 tok/s aggregate (x3.68)
 spec: batched drafts == per-session drafts: yes
 draft lanes (greedy and top 32, 3 steps) == per session: yes
-coupled: one-token decoding 71.3 tok/s, VerifyBatch 263.6 tok/s aggregate (1.00 tokens/step a session), batched == serial: yes
+coupled: one-token decoding 71.4 tok/s, VerifyBatch 263.6 tok/s aggregate (1.00 tokens/step a session), batched == serial: yes
 batched == serial: yes
