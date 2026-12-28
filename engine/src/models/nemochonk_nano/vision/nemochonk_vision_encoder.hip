@@ -269,8 +269,9 @@ struct VisionEncoder::Impl {
     };
     memory = Buffer(WeightBytes(), "weights");
     const Buffer staging(2 * kStaging, "upload staging");
-    const auto file =
-        gufo::hip::WeightUpload::Create(reader->GetMappedRegions(), &error);
+    const auto file = gufo::hip::WeightUpload::Create(
+        reader->GetMappedRegions(), &error,
+        gufo::hip::WeightUpload::Staging::kSmall);
     if (!file)
       throw fail();
     hipStream_t stream{nullptr};

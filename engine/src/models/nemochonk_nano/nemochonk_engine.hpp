@@ -7,6 +7,7 @@
 #include <hip/hip_runtime.h>
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -321,8 +322,24 @@ public:
   [[nodiscard]] hipStream_t stream() const { return stream_; }
   [[nodiscard]] const core::GgufReader& reader() const { return *reader_; }
   [[nodiscard]] bool has_mtp() const { return mtp_loaded_; }
-  /// Whether the main and the side stream ran concurrently at load.
+  /// Whether the main and the side stream currently run concurrently.
   [[nodiscard]] bool side_concurrent() const { return side_concurrent_; }
+  [[nodiscard]] bool side_concurrent_at_init() const {
+    return side_concurrent_init_;
+  }
+  [[nodiscard]] std::uint64_t side_reprobes() const { return side_reprobes_; }
+  [[nodiscard]] std::uint64_t side_transitions() const {
+    return side_transitions_;
+  }
+  using SideStreamObserver =
+      std::function<void(bool concurrent, std::uint64_t reprobes,
+                         std::uint64_t transitions, const char* reason)>;
+  void SetSideStreamObserver(SideStreamObserver obs) {
+    side_observer_ = std::move(obs);
+  }
+  /// Synchronously re-probes stream_/side_ hardware-queue concurrency using
+  /// pre-allocated device words (zero hipMalloc/hipFree).
+  bool ReprobeSideStream(const char* reason = "manual");
   [[nodiscard]] const core::GgufReader* mtp_reader() const {
     return mtp_reader_.get();
   }
@@ -691,10 +708,19 @@ private:
   unsigned gdp_launches_{0};      // that count into it
   unsigned* down_done_{nullptr};  // hipk::ColGemvQ8's blocks done, and queued
   unsigned down_queued_{0};
-  // True when stream_ and side_ executed concurrently at load (distinct
-  // hardware queues); false disables cross-stream spin-waits (prefetch, expert
-  // hold).
+  // True when stream_ and side_ execute concurrently (distinct hardware
+  // queues); false disables cross-stream spin-waits (prefetch, expert hold).
+  // Re-probed after load/vision upload and after >= 10 s of engine inactivity
+  // (confirming any true->false drop twice so background cache DMAs cannot
+  // trigger a transient false negative).
   bool side_concurrent_{false};
+  bool side_concurrent_init_{false};
+  unsigned* side_probe_words_{nullptr};
+  std::uint64_t side_reprobes_{0};
+  std::uint64_t side_transitions_{0};
+  std::chrono::steady_clock::time_point last_decode_at_{};
+  SideStreamObserver side_observer_;
+  void MaybeReprobeSideStream();
   std::unique_ptr<Scratch> prefill_scratch_;  // kNarrowPassRows, resident
   std::unique_ptr<mem::ScratchArena> prefill_arena_;  // wide_scratch_'s rows
   std::unique_ptr<Scratch> wide_scratch_;             // kPassRows

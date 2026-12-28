@@ -940,7 +940,11 @@ std::unique_ptr<Engine> Engine::Load(
     // correctness.
     Check(hipStreamCreateWithFlags(&e->side_, hipStreamNonBlocking),
           "side stream");
-    e->side_concurrent_ = hipk::StreamsConcurrent(e->stream_, e->side_);
+    e->side_probe_words_ = Alloc<unsigned>(3, "side stream probe");
+    e->owned_.push_back(e->side_probe_words_);
+    e->side_concurrent_init_ =
+        hipk::StreamsConcurrent(e->stream_, e->side_, e->side_probe_words_);
+    e->side_concurrent_ = e->side_concurrent_init_;
 
     // Plan.
     const auto plan = [&](WeightLoader& P, bool stream) {
@@ -1210,30 +1214,47 @@ std::unique_ptr<Engine> Engine::Load(
     }
     Check(hipStreamSynchronize(e->stream_), "column down");
     // The prompt passes' GEMMs read the scales by chunk ([k/64][n][2]): keep
-    // w.d intact for all IQ4_NL, fallback, and kF16x2 decode/prefill paths.
-    const auto chunk_scales = [&](hipk::Q8Matrix& w) {
+    // w.d intact for all IQ4_NL, fallback, and kF16x2 decode/prefill paths, and
+    // pack all 321 chunk-scale tables into one 256-byte-aligned device arena
+    // to avoid 321 separate KFD buffer objects / slab roundings.
+    std::vector<hipk::Q8Matrix*> scale_mats;
+    scale_mats.reserve(e->blocks_.size() * 14 + 16);
+    const auto collect_scales = [&](hipk::Q8Matrix& w) {
       if (w.qs == nullptr || w.d == nullptr || (w.k % 64) != 0)
         return;
-      const std::size_t count = static_cast<std::size_t>(w.n) * (w.k / 32);
-      auto* dc = Alloc<__half>(count, "chunked scales");
-      w.dc_rows = w.n;
-      hipk::ChunkQ8Scales(e->stream_, w, dc);
-      e->owned_.push_back(dc);
-      e->weight_bytes_ += count * sizeof(__half);
-      w.dc = dc;
+      scale_mats.push_back(&w);
     };
-    const auto chunk_block_scales = [&](DeviceBlock& b) {
+    const auto collect_block_scales = [&](DeviceBlock& b) {
       for (hipk::Q8Matrix* w :
            {&b.gdp_proj, &b.gdp_tail1, &b.gdp_tail2, &b.gdp_out, &b.mqa_proj,
             &b.mqa_idx_k, &b.mqa_out, &b.idx_q_b, &b.dense_up, &b.dense_down,
             &b.up_shexp, &b.down_shexp, &b.latent_down, &b.latent_up})
-        chunk_scales(*w);
+        collect_scales(*w);
     };
     for (auto& b : e->blocks_)
-      chunk_block_scales(b);
+      collect_block_scales(b);
     if (e->mtp_loaded_) {
-      chunk_scales(e->mtp_eh_proj_);
-      chunk_block_scales(e->mtp_block_);
+      collect_scales(e->mtp_eh_proj_);
+      collect_block_scales(e->mtp_block_);
+    }
+    std::size_t total_scale_halves = 0;
+    for (const hipk::Q8Matrix* w : scale_mats) {
+      const std::size_t count = static_cast<std::size_t>(w->n) * (w->k / 32);
+      total_scale_halves += (count + 127) & ~std::size_t{127};  // 256 B align
+    }
+    if (total_scale_halves > 0) {
+      auto* dc_arena = Alloc<__half>(total_scale_halves, "chunked scales");
+      e->owned_.push_back(dc_arena);
+      e->weight_bytes_ += total_scale_halves * sizeof(__half);
+      std::size_t offset = 0;
+      for (hipk::Q8Matrix* w : scale_mats) {
+        const std::size_t count = static_cast<std::size_t>(w->n) * (w->k / 32);
+        __half* dc = dc_arena + offset;
+        w->dc_rows = w->n;
+        hipk::ChunkQ8Scales(e->stream_, *w, dc);
+        w->dc = dc;
+        offset += (count + 127) & ~std::size_t{127};
+      }
     }
     Check(hipStreamSynchronize(e->stream_), "chunked scales");
     for (auto& ev : e->cancel_ev_)
@@ -1262,6 +1283,11 @@ std::unique_ptr<Engine> Engine::Load(
     Check(hipMemsetAsync(e->down_done_, 0, sizeof(unsigned), e->stream_),
           "down block count");
     Check(hipStreamSynchronize(e->stream_), "GDP decode counters");
+    // Re-verify stream_/side_ concurrency after WeightUpload's 16 streams and
+    // idx_side_ creation so side_concurrent_ reflects post-load queue state.
+    if (e->side_concurrent_init_)
+      (void)e->ReprobeSideStream("after_engine_load");
+    e->last_decode_at_ = std::chrono::steady_clock::now();
     return e;
   } catch (const std::exception& ex) {
     if (error != nullptr)
@@ -2508,6 +2534,8 @@ void Engine::Pass(Session& s, Scratch& sc, const std::int32_t* tokens_host,
                   int rows, int logit_rows, float* logits_out,
                   const PrefillYield* yield, bool follow) {
   using C = Config;
+  if (!sc.prefill)
+    MaybeReprobeSideStream();
   const std::size_t pos0 = s.pos_;
   if (pos0 + static_cast<std::size_t>(rows) > max_context_)
     throw std::runtime_error("nemochonk: context full");
@@ -2610,6 +2638,41 @@ void Engine::FinishPrefill(const char* what) {
   SleepUntil(pass_ev_, what);
   // Everything queued is done: this only retires the runtime's bookkeeping.
   Check(hipStreamSynchronize(stream_), what);
+  // Avoid mistaking a long prefill (10-38 s) for engine idle on the next token,
+  // when background cache snapshot DMAs may still be draining on a shared queue.
+  last_decode_at_ = std::chrono::steady_clock::now();
+}
+
+bool Engine::ReprobeSideStream(const char* reason) {
+  const bool prev = side_concurrent_;
+  bool cur = hipk::StreamsConcurrent(stream_, side_, side_probe_words_);
+  if (prev && !cur) {
+    // Confirm once before dropping concurrent mode so a >4.4 ms background
+    // prompt-cache DMA on an auxiliary stream sharing a HW queue cannot cause
+    // a single-window false negative.
+    cur = hipk::StreamsConcurrent(stream_, side_, side_probe_words_);
+  }
+  side_concurrent_ = cur;
+  last_decode_at_ = std::chrono::steady_clock::now();
+  ++side_reprobes_;
+  if (cur != prev) {
+    ++side_transitions_;
+    if (side_observer_)
+      side_observer_(cur, side_reprobes_, side_transitions_, reason);
+  }
+  return cur;
+}
+
+void Engine::MaybeReprobeSideStream() {
+  if (!side_concurrent_init_)
+    return;
+  const auto now = std::chrono::steady_clock::now();
+  constexpr auto kIdleReprobeWindow = std::chrono::seconds(10);
+  if (now - last_decode_at_ >= kIdleReprobeWindow) {
+    (void)ReprobeSideStream("post_idle");
+  } else {
+    last_decode_at_ = now;
+  }
 }
 
 void Engine::Prefill(Session& s, std::span<const std::int32_t> tokens,
@@ -2825,6 +2888,7 @@ void Engine::Decode(Session& s, std::span<const std::int32_t> tokens,
 
 void Engine::LanesPass(std::span<const Lane> lanes,
                        std::span<const std::int32_t> tokens, float* logits) {
+  MaybeReprobeSideStream();
   Scratch& sc = *decode_scratch_;
   const int rows = static_cast<int>(tokens.size());
   if (lanes.empty() || rows > sc.rows || rows > kMaxBatchRows)

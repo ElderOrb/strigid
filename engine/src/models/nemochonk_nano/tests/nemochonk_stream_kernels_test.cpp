@@ -255,19 +255,71 @@ int Queues(int queues) {
   hipStream_t main = nullptr, side = nullptr;
   HIPC(hipStreamCreateWithFlags(&main, hipStreamNonBlocking));
   HIPC(hipStreamCreateWithFlags(&side, hipStreamNonBlocking));
-  bool ok = !hipk::StreamsConcurrent(nullptr, side) &&
-            !hipk::StreamsConcurrent(main, nullptr) &&
-            !hipk::StreamsConcurrent(main, main);
+  unsigned* probe_words = DevAlloc<unsigned>(3);
+  bool ok = !hipk::StreamsConcurrent(nullptr, side, probe_words) &&
+            !hipk::StreamsConcurrent(main, nullptr, probe_words) &&
+            !hipk::StreamsConcurrent(main, main, probe_words);
   // A busy GPU can delay one of the two kernels past the check's window, so
   // separate queues need one success. A shared queue must never have one.
-  int concurrent = 0;
+  int concurrent_init = 0;
   for (int i = 0; i < 5; ++i)
-    concurrent += hipk::StreamsConcurrent(main, side) ? 1 : 0;
-  ok = ok && (queues == 1 ? concurrent == 0 : concurrent > 0);
+    concurrent_init += hipk::StreamsConcurrent(main, side, probe_words) ? 1 : 0;
+
+  // Simulate post-init stream churn & idleness (16 WeightUpload streams +
+  // 9 TransferPool cache streams running async copies while side sits idle,
+  // followed by destroying the 16 upload streams and running main + 9 cache
+  // streams while side stays idle).
+  constexpr int kUploadStreams = 16;
+  constexpr int kCacheStreams = 9;
+  hipStream_t upload[kUploadStreams]{};
+  hipStream_t cache[kCacheStreams]{};
+  for (auto& s : upload)
+    HIPC(hipStreamCreateWithFlags(&s, hipStreamNonBlocking));
+  for (auto& s : cache)
+    HIPC(hipStreamCreateWithFlags(&s, hipStreamNonBlocking));
+  auto* buf_a = DevAlloc<float>(1 << 18);  // 1 MiB
+  auto* buf_b = DevAlloc<float>(1 << 18);
+  for (int round = 0; round < 4; ++round) {
+    for (auto* s : upload)
+      HIPC(hipMemcpyAsync(buf_b, buf_a, (1 << 18) * sizeof(float),
+                          hipMemcpyDeviceToDevice, s));
+    for (auto* s : cache)
+      HIPC(hipMemcpyAsync(buf_a, buf_b, (1 << 18) * sizeof(float),
+                          hipMemcpyDeviceToDevice, s));
+  }
+  for (auto* s : upload) {
+    HIPC(hipStreamSynchronize(s));
+    HIPC(hipStreamDestroy(s));
+  }
+  // Now exercise main + cache streams while side remains completely idle.
+  for (int round = 0; round < 8; ++round) {
+    HIPC(hipMemsetAsync(buf_a, round, (1 << 18) * sizeof(float), main));
+    for (auto* s : cache)
+      HIPC(hipMemcpyAsync(buf_b, buf_a, (1 << 18) * sizeof(float),
+                          hipMemcpyDeviceToDevice, s));
+  }
+  HIPC(hipStreamSynchronize(main));
+  for (auto* s : cache)
+    HIPC(hipStreamSynchronize(s));
+
+  int concurrent_after = 0;
+  for (int i = 0; i < 5; ++i)
+    concurrent_after +=
+        hipk::StreamsConcurrent(main, side, probe_words) ? 1 : 0;
+
+  for (auto* s : cache)
+    HIPC(hipStreamDestroy(s));
+  (void)hipFree(buf_b);
+  (void)hipFree(buf_a);
+  (void)hipFree(probe_words);
   HIPC(hipStreamDestroy(side));
   HIPC(hipStreamDestroy(main));
-  std::printf("%s: %d queues, concurrent in %d of 5 checks\n",
-              ok ? "PASS" : "FAIL", queues, concurrent);
+
+  ok = ok && (queues == 1 ? (concurrent_init == 0 && concurrent_after == 0)
+                          : (concurrent_init > 0 && concurrent_after > 0));
+  std::printf(
+      "%s: %d queues, concurrent init %d/5, after 25-stream churn & idle %d/5\n",
+      ok ? "PASS" : "FAIL", queues, concurrent_init, concurrent_after);
   return ok ? 0 : 1;
 }
 

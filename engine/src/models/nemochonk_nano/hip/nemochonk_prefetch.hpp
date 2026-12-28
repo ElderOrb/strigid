@@ -25,8 +25,10 @@ void Prefetch(hipStream_t s, const PrefetchRanges& ranges,
 
 /// True when `producer` and `consumer` can execute concurrently (distinct
 /// hardware queues), so a spin-wait on `consumer` waiting for `producer` will
-/// not head-of-line block its producer.
+/// not head-of-line block its producer. When `scratch_words` (3 device
+/// unsigneds) is provided, avoids runtime hipMalloc/hipFree.
 [[nodiscard]] bool StreamsConcurrent(hipStream_t producer,
-                                     hipStream_t consumer);
+                                     hipStream_t consumer,
+                                     unsigned* scratch_words = nullptr);
 
 }  // namespace gufo::models::nemochonk::hipk

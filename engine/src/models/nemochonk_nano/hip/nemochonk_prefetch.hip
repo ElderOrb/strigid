@@ -82,16 +82,22 @@ void Prefetch(hipStream_t s, const PrefetchRanges& ranges, const unsigned* done,
     PrefetchKernel<<<kBlocks, kThreads, 0, s>>>(ranges, done, target, nullptr);
 }
 
-bool StreamsConcurrent(hipStream_t producer, hipStream_t consumer) {
+bool StreamsConcurrent(hipStream_t producer, hipStream_t consumer,
+                       unsigned* scratch_words) {
   if (producer == nullptr || consumer == nullptr || producer == consumer)
     return false;
-  unsigned* words = nullptr;
-  if (hipMalloc(&words, 3 * sizeof(unsigned)) != hipSuccess)
+  unsigned* words = scratch_words;
+  if (words == nullptr &&
+      hipMalloc(&words, 3 * sizeof(unsigned)) != hipSuccess)
     return false;
   struct Guard {
     unsigned* p;
-    ~Guard() { (void)hipFree(p); }
-  } guard{words};
+    bool owned;
+    ~Guard() {
+      if (owned && p != nullptr)
+        (void)hipFree(p);
+    }
+  } guard{words, scratch_words == nullptr};
   // Warm both kernels and streams so code-object loading or lazy queue
   // acquisition finishes before the handshake window starts.
   ProbeWaitKernel<<<1, 32, 0, consumer>>>(nullptr, 0);

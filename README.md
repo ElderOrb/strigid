@@ -5,119 +5,40 @@
 [![Runtime: ROCm 10.1 HIP + Rust](https://img.shields.io/badge/ROCm_10.1-C%2B%2B20_%2F_HIP_%2B_Rust-444444.svg)](docs/architecture-and-roadmap.md)
 [![Release: v0.7.0](https://img.shields.io/badge/Release-v0.7.0-2ea44f.svg)](https://github.com/strigid-ai/strigid/releases)
 
-**Clean-room, roofline-optimised inference engine for Mistral 5 Nano (`NemoChonk-Nano-95B-A7B`) on 128 GB AMD Strix Halo (`gfx1151`).**
+Run **Mistral 5 Nano 95B** at **119+ tok/s** on a 128 GB AMD Strix Halo system with an OpenAI-compatible API, native vision, and optional co-resident image generation.
 
-![Strigid v0.7.0 — AMD Strix Halo (gfx1151) Inference Engine Infographic](docs/assets/images/strigid-infographic.png)
+**119.4–158.5 tok/s** single-stream greedy · **214.4 tok/s** across 8 concurrent users (**238.4 tok/s** sustained decode) · **262k context** at **2,726 tok/s** prefill · **0.16 s** (224×224) to **1.15 s** (1024×1024) vision TTFT
 
----
-
-## TL;DR
-
-- **What it is:** **Strigid** (from *Strigidae*, the true-owl family uniting AMD *Strix* Halo and *Gufo*) is an open-source (MIT) `C++20/HIP` + `Rust` inference server built on [`gufo-org/gufo`](https://github.com/gufo-org/gufo) (`v0.44.0` core synchronized with `v0.45.0+` `nemochonk_nano` megakernels, cache, and constraint fixes) for **128 GB AMD Strix Halo** systems (Ryzen AI Max+ 395 / Radeon 8060S `gfx1151`, 40 CUs, `256 GB/s` unified LPDDR5X). It was built from scratch in a strict clean room — **led by Google Gemini** (Antigravity + an independent `Gemini Neon (Extra-High)` kernel & roofline audit) and **assisted by xAI Grok** (`v0.3.1` safety, exception-handling, and VGPR register-pressure review).
-- **What it achieves with Mistral 5 Nano (`95.2B` total / `6.7B` active, native `MXFP4` 512-expert + surgical `IQ4_NL` / `Q8_0` mixed-dense in `v0.7.0`):**
-  - **`117.2 – 151.0 tok/s`** single-stream greedy decode on deterministic math, code, logic, JSON, and DAG probes; **`73.1 tok/s`** pure single-token autoregressive decode with **zero speculation** (`130.2` LM-head candidates/row via 16-row 4-bit RaBitQ `ScreenHead`); **`74.46%`** MTP draft acceptance (`83.33%` across 8-stream batched slots).
-  - **`136.7 – 158.5 tok/s`** median (**`163.0 tok/s`** peak, **`2.16×`** over `v0.4.0`) on localized code-edit turns; **`124.8 tok/s`** (`132.4` pk) greedy / **`98.9 tok/s`** sampled on tool calls; **`119.4 tok/s`** (`+10.7%` over `v0.6.0`) greedy / **`98.4 tok/s`** (`105.5` pk) sampled on code generation; **`101.8 tok/s`** (`104.0` pk, `+10.9%`) on sustained reasoning; **`94.4 tok/s`** (`+12.2%`) on greedy prose (**`50.0 GiB`** steady-state `MemAvailable` free across `8 x 262,144` context slots).
-  - **`158.8 tok/s`** (`2` concurrent streams, `85.9–88.2 tok/s`/stream), **`183.6 – 198.6 tok/s`** (`4` concurrent streams, **`215.1 tok/s`** sustained decode), and **`214.2 tok/s` wall / `230.4 tok/s` sustained decode** across **`8` concurrent streams** (**`+22.0%`** over `v0.6.0`; **`208.4` wall / `224.7 tok/s` decode** under `T=1.0` sampling; **`270.1 tok/s`** 16-session GPU `DecodeBatch`).
-  - **`2,708 tok/s`** (`8k`, `2.56 s` TTFT), **`2,726 tok/s`** (`32k`, `2,743` pk, `10.14 s` TTFT), and **`2,645 tok/s`** (`100k`, `37.75 s` TTFT) cold prefill via `[k/64][n][2]` chunk-ordered `SwapHalves` `IQ4_NL` WMMA + `131k`-bitmap `FP8` DSA + 112-row `MoeRegW`, **`0.67 s`** warm TTFT (`0.57 s` min) across `38k`-token coding-agent loops, **`30/30`** schema-valid JSON responses, and **`80/80`** multi-turn tool calls (**`0.51 s`** median).
-  - **Multimodal on one port without model swapping:** **`0.14 s`** (`224×224`) to **`1.15 s`** (`1024×1024`, **`-24.1%` / `1.32×` faster** WMMA 30-layer HIP ViT vision via `--mmproj`) *plus* optional co-resident **`MiniMax-H3-Image`** (`/v1/images/{generations,edits}`) while keeping the 95B LLM hot in memory (`21.7 GiB` `MemAvailable` free post-100k stress; **`0.30 s`** immediate chat resume).
-- **How it works:**
-  1. **Single-launch `IQ4_NL` + `Q8_0` + `MXFP4` megakernels, `GPU_MAX_HW_QUEUES=2` dual-stream overlap & chunk-scale `SwapHalves` WMMA:** Surgical mixed-dense quantization (`strigid-quantize-dense --preset aggressive`) converts the 32 Gated DeltaProduct layers' `attn_{q,k,v,gate}` plus trunk shared/dense `ffn_up` and `attn_output` (`200` tensors, `86.4%` of active trunk dense traffic) directly from `BF16` to 4.5-bit `IQ4_NL`. `GdpMegaKernel`, 16-row `GdpBatchMega`, and dual-issue `kPaired` `GemvQ8Rows` fuse `18,432` `IQ4_NL` `q|k|v|gate` rows + `96` `Q8_0` `alpha|beta` rows + conv1d + Householder recurrence + striped `IQ4_NL` `gdp_out` (`18.96 ms` 3-row 95B verify), running truly concurrently with `side_` `QueueExperts` MoE routing/latents (`event=side_stream concurrent=true`), while 2-chunk `[k/64][n][2]` `SwapHalves` WMMA + WMMA ViT accelerate text and vision prefill.
-  2. **16-row 4-bit RaBitQ `ScreenHead`, single-launch `AcceptBatch`/`LanesFollow` & 4-tier speculative stack:** Screens the `262,144 × 3,072` `Q8_0` LM head with a 2-round Walsh-Hadamard rotated 1+4-bit RaBitQ sketch (`~130` exact rows/row, `4.1×` fewer candidates than `v0.6.0`), ranks MTP drafts on the `1,536` highest-energy head columns (`MtpDraftLanes`), batches `AcceptBatch` + `LanesFollow` in single launches across up to 16 sessions, eliminates `1.5 GB` `batch_snap_` via zero-copy `GdpReplayRows`, and combines dynamic `VerifyPlanner` + `CoupledSampling` + bounded `GuidedForced` grammar verification with `131k+` `StrigidSessionLookup` and `128 MiB` `.sngram` `mmap` drafting (`74.46%` draft acceptance).
-  3. **Unified-memory arbitration (`StrigidMemoryArbiter`):** Exploits Strix Halo's shared CPU/GPU LPDDR5X pool by maintaining a `16 GiB` host-RAM prompt checkpoint cache during chat/agent workloads and automatically reclaiming cache pages (`#2541`-hardened `ReclaimState`) in `< 0.8 s` when admitting an on-demand `MiniMax-H3-Image` diffusion job — enforcing a hard `6 GiB` host `MemAvailable` floor.
+[**Quick Start →**](#quick-start) · [Benchmarks](#benchmarks) · [Architecture](docs/architecture-and-roadmap.md) · [Changelog](CHANGELOG.md)
 
 ---
 
-## Architecture at a Glance
+## Why Strigid
 
-```mermaid
-flowchart LR
-    Client["OpenAI-Compatible Clients (:8080) — Chat, Responses, Tools, Vision, Images"]
-    subgraph Strigid["Strigid v0.7.0 (ROCm 10.1 HIP + Rust on gfx1151)"]
-        Router["Constant-Time Auth & HTTP Router (Answer-Room Cap, Model Aliases)"]
-        Spec["16-Row 4-Bit RaBitQ ScreenHead, AcceptBatch/LanesFollow, Coupled/Guided & 131k/.sngram"]
-        Trunk["Mistral 5 Nano Trunk (95.2B / 6.7B Active — IQ4_NL GdpMega/kPaired, 2-Queue side_ MXFP4 MoE, FP8 DSA)"]
-        ViT["WMMA 30-Layer HIP ViT (BF16 mmproj, 0.14 s / -24% High-Res)"]
-        Cache["16 GiB Host-RAM Prompt Cache (0.67 s Warm Agent TTFT)"]
-        Arb["StrigidMemoryArbiter (6 GiB Hard RAM Floor & Auto Cache Relief)"]
-    end
-    SD["Optional Co-Resident Sidecar — stable-diffusion.cpp sd-server (60 s TTL, MiniMax-H3-Image)"]
-
-    Client --> Router
-    Router --> Spec
-    Router --> ViT
-    ViT --> Trunk
-    Spec <--> Trunk
-    Cache <--> Trunk
-    Router --> Arb
-    Arb -->|"Reclaim <= 16 GiB (<0.8 s)"| Cache
-    Arb -->|"127.0.0.1:18733"| SD
-```
+- **Fast single-user responses:** Streams code, tool calls, and localized code edits at **119.4–158.5 tok/s** (**101.8 tok/s** on sustained reasoning; **73.1 tok/s** pure autoregressive with speculation off).
+- **8 concurrent users out of the box:** Serves **8 simultaneous 262k-context sessions** at **214.4 tok/s** aggregate HTTP throughput (**238.4 tok/s** sustained decode) with **50.2 GiB** of unified RAM still free after page-pool warmup.
+- **262k context and sub-second agent loops:** Cold prompts prefill at **2,645–2,726 tok/s** out to 100k+ tokens, while a 16 GiB RAM prompt cache keeps 38k-token coding-agent turn TTFT at **0.67 s** (**30/30** schema-valid JSON, **80/80** multi-turn tool calls).
+- **Native vision and co-resident image generation on one port:** RDNA 3.5 WMMA ViT vision handles images in **0.16–1.15 s**, and an optional memory-arbitrated MiniMax-H3-Image sidecar serves `/v1/images/{generations,edits}` without unloading the 95B LLM (**0.30 s** chat resume).
+- **MIT open source:** Clean-room C++20/HIP and Rust engine built on [Gufo](https://github.com/gufo-org/gufo), bundled with streaming GGUF quantization, 10 GPU parity oracles, and reproducible Podman builds.
 
 ---
 
-## Verified Strix Halo (`gfx1151`, 128 GB LPDDR5X) Benchmarks (`v0.7.0` vs `v0.6.0` vs `v0.4.0`)
+## Quick Start
 
-![Strigid v0.6.0 → v0.7.0 Dual-Stream HW Queues, 4-Bit RaBitQ Screen, Chunk-Scale WMMA & WMMA ViT Gains](docs/assets/images/strigid-v070-gains.png)
+**Prerequisites:** 128 GB AMD Strix Halo (Ryzen AI Max+ 395 / Radeon 8060S with 120 GiB Linux GTT enabled), Linux, and Podman (ROCm 10.1 is fetched automatically during the container build).
 
-Measured end-to-end on client wall-clock over streaming HTTP on an AMD Ryzen AI Max+ 395 / Radeon 8060S (`40 CUs`, `128 GB` unified LPDDR5X / `120 GiB` dynamic GTT) comparing **`v0.7.0`** and **`v0.6.0`** on identical **`Aggressive IQ4_NL` mixed-dense** weights (`NemoChonk-Nano-95B-A7B-Preview-MXFP4-IQ4NL-Aggressive-MTP.gguf`, `50.2 GiB`) against **`v0.4.0` full `Q8_0`-dense** (`51.4 GiB`) + **`mmproj-BF16`** (`3.1 GiB`) + **`nemochonk.sngram`** (`128 MiB`):
+1. **Stage weights:** Download Mistral 5 Nano (`NemoChonk-Nano-95B-A7B`), convert to the mixed-dense Aggressive IQ4_NL checkpoint (or full Q8_0), and place the `mmproj` vision file under `/models/nemochonk-nano-95b-a7b` using the [Strix Halo Build & Weight Staging Guide](docs/strix-halo-build-and-benchmark-guide.md).
 
-| Workload | `v0.4.0` (`Q8_0`) | `v0.6.0` (`Aggr. IQ4_NL`) | `v0.7.0` (`Aggr. IQ4_NL`) | `v0.6.0 → v0.7.0` Gain & Notes |
-|---|---:|---:|---:|---|
-| **Pure-AR decode** (`speculative=off`, 1 tok/step) | `39.6 tok/s` | `72.6 tok/s` | **`73.1 tok/s`** (`59.6` full) | **`130.2` cand/row** (`4.1×` fewer via 4-bit RaBitQ; `0` diffs vs `FullLogits`) |
-| **Code-edit decode** (`edit-greedy` / `edit-sampled`) | `73.4` / `85.5` | `155.4` / `134.5` | **`158.5` / `136.7 tok/s`** (`163.0` pk) | **`+2.0%` (`2.16×` vs `v0.4.0`, `+90.2%` vs `v0.5.0`)** |
-| **Tool-call decode** (`toolcall-greedy` / `toolcall-sampled`) | `66.3` / `64.1` | `119.5` / `94.0` | **`124.8` / `98.9 tok/s`** (`132.4` pk) | **`+4.4%` greedy (`+10.5%` pk) · `+5.3%` sampled**; `80/80` tools (`0.51 s`) |
-| **Code & reasoning decode** (`code` / `think` / `prose` greedy) | `60.1 / 62.4 / 55.2` | `107.9 / 91.8 / 84.1` | **`119.4 / 101.8 / 94.4 tok/s`** | **`+10.7%` code · `+10.9%` think · `+12.2%` prose** (`GPU_MAX_HW_QUEUES=2` `side_` + `kPaired`) |
-| **Sampled decode** (`code` / `think` / `prose`, `T=1, p=0.95, k=20`) | `58.0 / 59.2 / 52.3` | `98.4 / 80.5 / 75.0` | **`98.4` (`105.5` pk) `/ 80.5 / 76.8`** | **`74.46%`** MTP acceptance (`83.33%` across 8-stream batch) |
-| **Multi-stream concurrency** (`2` / `4` / `8` active streams) | `96.7` / `108.4` / — | `156.6 / 186.9 / 175.6` | **`158.8 / 198.6 / 214.2 tok/s`** | **`+6.3%` @ `4` (`215.1` dec) · `+22.0%` @ `8` (`230.4` dec, `208.4` T=1) · `270.1` @ `16`-sess** |
-| **Cold prefill** (`~8k` / `~32k` / `~100k` tokens) | `2,379 / 2,328 / 2,166` | `2,723 / 2,669 / 2,570` | **`2,708 / 2,726 / 2,645 tok/s`** | **`+2.1%` @ `32k` (`2,743` pk) · `+2.9%` @ `100k`** (`[k/64][n][2]` chunk scales); **`0.67 s`** warm `38k` |
-| **WMMA ViT vision (`224²–1540²`) & `MiniMax-H3-Image`** | `0.39 s` (`224²`) | `0.14 s` / `1.52 s` (`1024²`) | **`0.14 s` (`224²`) · `1.15 s` (`1024²`)** | **`-14.9%` to `-24.1%` (`1.32×`) ViT TTFT**; **`21.7 GiB`** free post-image + **`0.30 s`** chat resume |
-
-### `gfx1151` Wave32 Kernel Bandwidth (`strigid-gemv-bench --compare 1 3`)
-
-| Projection | Matrix Shape (`n x k`) | `v0.7.0 Q8_0` (`rows=1 / 3`) | `v0.7.0 IQ4_NL` (`rows=1 / 3`) | Peak Bandwidth & `Q8_0 → IQ4_NL` Speedup |
-|---|---|---:|---:|---:|
-| `head` (`Q8_0` LM head + 4-bit RaBitQ `ScreenHead`) | `262,144 x 3,072` | `3,498.8 / 3,524.9 us` | *(kept `Q8_0`)* | **`244.6 GB/s` (`95.5%` of `256 GB/s`)**; screened to **`~130` rows/row** (`4.1×` tighter) |
-| `gdp_qkvg` (32× GDP fused Q/K/V/Gate) | `18,432 x 3,072` | `257.5 / 257.4 us` (`233.8 GB/s`) | **`142.5 / 145.6 us`** | **`223.6 GB/s` · `1.81x` / `1.77x`** (`kPaired` dual-issue + fused `GdpMegaKernel`) |
-| `dense_up` / `up_shexp` (4× dense + 28× shared) | `12,288 x 3,072` / `4,096 x 3,072` | `175.7` / `61.8 us` | **`98.6` / `35.7 us`** | **`215.4` / `198.0 GB/s` · `1.78x` & `1.73x`** (`up_shexp` concurrent on 2-queue `side_`) |
-| `mqa_out` / `gdp_out` (striped `GdpMegaKernel` tail) | `3,072 x 4,096` / `3,072 x 1,536` | `60.4` / `23.8 us` | **`34.2` / `14.4 us`** | **`207.2` / `184.5 GB/s` · `1.77x` & `1.65x`** (`0` separate `gdp_out` launch) |
-
-Full raw JSON summaries and parity logs are tracked in [`docs/assets/generated/`](docs/assets/generated/) and analysed in [`docs/2026-12-27-strigid-v070-gfx1151-benchmark-results.md`](docs/2026-12-27-strigid-v070-gfx1151-benchmark-results.md), [`docs/2026-12-25-strigid-v060-gfx1151-benchmark-results.md`](docs/2026-12-25-strigid-v060-gfx1151-benchmark-results.md), [`docs/2026-12-24-strigid-v050-ppl-kl-evaluation.md`](docs/2026-12-24-strigid-v050-ppl-kl-evaluation.md), [`docs/2026-12-23-strigid-iq4nl-mixed-dense-benchmarks.md`](docs/2026-12-23-strigid-iq4nl-mixed-dense-benchmarks.md), and [`docs/2026-12-22-strigid-v04-gfx1151-benchmark-results.md`](docs/2026-12-22-strigid-v04-gfx1151-benchmark-results.md).
-
-### Paired Pure-AR Perplexity & Full-262k-Vocab KL Divergence (`Q8_0` vs `Aggressive IQ4_NL`)
-
-Evaluated with `/usr/local/bin/strigid-ppl-eval` ([`tools/run-strigid-ppl-kl-eval.sh`](tools/run-strigid-ppl-kl-eval.sh)) in pure trunk-only autoregressive mode (`speculative/MTP = off`, `ScreenHead = off`, full unscreened `262,144`-wide `float32` logits accumulated in IEEE-754 `FP64` on GPU; see [`docs/2026-12-24-strigid-v050-ppl-kl-evaluation.md`](docs/2026-12-24-strigid-v050-ppl-kl-evaluation.md) and [`docs/assets/generated/ppl_kl_v050/`](docs/assets/generated/ppl_kl_v050/)):
-
-| Corpus (`Chunks × Ctx`, Scored Window) | `Q8_0` PPL | `Aggressive IQ4_NL` PPL | `ΔPPL` (Abs / `%`) | Mean `KL(P_Q8 \|\| P_IQ4)` | `p99` `KL(P_Q8 \|\| P_IQ4)` | Top-1 Agreement |
-|---|---:|---:|---:|---:|---:|---:|
-| **WikiText-2 Test** (`572 × 512` = `292,864` tok, ctx-warmed `[256..511]`) | `6.6818` | **`6.7271`** | **`+0.0453` (`+0.68%`)** | **`0.0137` nats** | **`0.1105` nats** | **`94.67%`** |
-| **WikiText-2 Test** (`572 × 512` = `292,864` tok, full-chunk `[1..511]`) | `8.5572` | **`8.6216`** | **`+0.0644` (`+0.75%`)** | **`0.0154` nats** | **`0.1225` nats** | **`94.19%`** |
-| **Systems Code `code32k`** (`64 × 512` = `32,768` tok, `rows=1` AR, ctx-warmed) | `2.4534` | **`2.4582`** | **`+0.0048` (`+0.20%`)** | **`0.0134` nats** | **`0.1303` nats** | **`96.37%`** |
-| **Systems Code `code32k`** (`64 × 512` = `32,768` tok, `rows=1` AR, full-chunk) | `3.7594` | **`3.7667`** | **`+0.0073` (`+0.20%`)** | **`0.0165` nats** | **`0.1446` nats** | **`95.57%`** |
-
----
-
-## Clean-Room Provenance & AI-Led Development
-
-- **Strict clean-room boundary:** Strigid was engineered under an uncompromising clean-room rule. No proprietary or closed-source inference binaries, container images, or model archives (such as Peonist `halogen-flash-server` or `.hgn` files) were ever inspected, disassembled, decompiled, or referenced. Every architectural mechanism and HIP kernel derives solely from public model specifications (`params.json` / GGUF schemas), AMD RDNA 3.5 (`gfx1151`) ISA/ROCm documentation, MIT open-source code (`gufo-org/gufo` `v0.44.0`–`v0.45.0`, `stable-diffusion.cpp`), and black-box client-clock benchmarks.
-- **AI-led engineering attribution:**
-  - **Led by Google Gemini** (via Antigravity) — end-to-end architecture, single-file Trunk+MTP loader, `gfx1151` Wave32 `IQ4_NL` megakernel & `SwapHalves` WMMA fusion, 4-tier speculative decoding, unified-memory multimodal co-residency, verification tooling, and an independent **`Gemini Neon (Extra-High)`** roofline & speculative-runtime audit (`v0.3.0`).
-  - **Assisted by xAI Grok** — 13-item codebase safety, exception-handling, and VGPR register-pressure review (`v0.3.1`) plus external reproducibility audit.
-
----
-
-## Quick Start (`128 GB` Strix Halo + Linux + Podman)
-
-See the [**Strix Halo Build & Benchmark Guide**](docs/strix-halo-build-and-benchmark-guide.md) for complete BIOS UMA (`<= 2 GB`), Linux `120 GiB` GTT (`ttm.pages_limit=31457280 amd_iommu=off`), Hugging Face weight download + `strigid-quantize-dense --preset aggressive` (`MXFP4-IQ4NL-Aggressive-MTP`, or full 8-bit `MXFP4-Q8_0-MTP`) conversion, `.sngram` corpus building, and hardened systemd Quadlet setup.
+2. **Build and run the server:**
 
 ```bash
-# 1. Clone and build the gfx1151 container (fetches pinned ROCm 10.1 + CWSR patch via Nix/Cachix):
 git clone https://github.com/strigid-ai/strigid.git
 cd strigid
+
 sudo podman build --network=host --memory=32g \
   -t localhost/strigid:active \
   -f deploy/strix-halo/Containerfile .
 
-# 2. Launch Strigid on port 8080 against staged NemoChonk-Nano-95B-A7B weights (--sessions 8):
 sudo podman run -d --name strigid \
   --device /dev/kfd --device /dev/dri --ipc=host --ulimit memlock=-1:-1 \
   -p 8080:8080 \
@@ -135,30 +56,72 @@ sudo podman run -d --name strigid \
       --accept-any-model --context 262144 --max-tokens 32768 \
       --reasoning-budget 2048 --thinking-answer-room 1024 \
       --cache-ram-bytes 17179869184 --speculative mtp
-
-# 3. Run the end-to-end verification suite (probes, greedy MTP parity, JSON, tools, ViT vision):
-python3 tools/strigid-verify-suite.py \
-  --url http://127.0.0.1:8080 \
-  --model nemochonk-nano-95b-a7b \
-  --check-vision
 ```
+
+3. **Send a test chat completion:**
+
+```bash
+curl -fsS http://127.0.0.1:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nemochonk-nano-95b-a7b",
+    "temperature": 0,
+    "max_tokens": 128,
+    "messages": [{"role": "user", "content": "Explain why Strix Halo suits 95B sparse MoE inference in two sentences."}]
+  }'
+```
+
+**Production deployment:** Use the hardened systemd Podman Quadlet in [`deploy/strix-halo/strigid.container`](deploy/strix-halo/strigid.container) for Bearer token auth, isolated networking, and optional co-resident MiniMax-H3-Image serving.
+
+![Strigid v0.7.0 — AMD Strix Halo (gfx1151) Inference Engine Infographic](docs/assets/images/strigid-infographic.png)
 
 ---
 
-## Documentation & Repository Map
+## Benchmarks
+
+End-to-end streaming HTTP throughput measured on an AMD Ryzen AI Max+ 395 / Radeon 8060S (40 CUs, 128 GB unified LPDDR5X, 8 × 262k session slots) comparing **v0.6.0** and **v0.7.0** on identical Aggressive IQ4_NL mixed-dense weights (50.2 GiB GGUF + 3.1 GiB BF16 ViT + 128 MiB `.sngram`):
+
+| Workload (Strictly Matched Harness) | v0.6.0 | v0.7.0 | Delta & Notes |
+|---|---:|---:|---|
+| **Single-stream greedy** (code / reasoning / prose) | 107.9 / 91.8 / 84.1 tok/s | **119.4 / 101.8 / 94.4 tok/s** | **+10.7% to +12.2%** (2-queue overlap; 73.1 tok/s pure AR) |
+| **Code edits & tool calls** (greedy median) | 155.4 / 119.5 tok/s | **158.5 / 124.8 tok/s** | **+2.0% / +4.4%** (163.0 pk edit; 80/80 tools in 0.51 s, 30/30 JSON) |
+| **Concurrent sweep** (2 / 4 / 8 streams, full budget, greedy) | 135.8 / 172.9 / 195.0 tok/s | **145.2 / 178.8 / 214.4 tok/s** | **+6.9% / +3.4% / +10.0%** (**238.4 tok/s** 8-stream decode; +9.5% sampled @ 8) |
+| **Main-suite concurrency** (2 / 4 HTTP · 8-session GPU batch) | 156.6 / 180.5 · 200.6 tok/s | **153.3 / 198.6 · 212.5 tok/s** | **-2.1% / +10.0%** HTTP · **+5.9%** 8-sess batch (new **270.3 tok/s** 16-sess mode) |
+| **Cold prefill** (8k / 32k / 100k tokens) | 2,723 / 2,669 / 2,570 tok/s | **2,708 / 2,726 / 2,645 tok/s** | **-0.6% / +2.1% / +2.9%** (2,743 pk @ 32k; **0.67 s** warm 38k agent TTFT) |
+| **Uncached ViT vision TTFT** (224² / 1024² / 1540²) | 0.185 / 1.521 / 3.758 s | **0.158 / 1.155 / 2.857 s** | **-14.9% to -24.1%** (1.18×–1.32× faster WMMA ViT; **0.30 s** image-gen resume) |
+
+*Notes on flat workloads and memory:* 3-trial sampled code and reasoning medians are unchanged (`98.4` and `80.5 tok/s`; sampled code peak `105.5 tok/s`), 8k cold prefill (`-0.6%`) and short 1-trial deterministic probes (`117.2–151.0 tok/s`, `~-1%`) are within run-to-run noise, and short-prompt `llm-ab-bench` 2-stream wall throughput is `-2.1%` (`+2.5%` per-stream decode). Once the asynchronous 8 GiB `PagePool::Warm` state-page pool finishes settling (~3 s after load), clean-boot free RAM with 8 × 262k slots is **50.54 GiB** on v0.6.0 vs **50.19 GiB** on v0.7.0 (`+161 MiB` net GPU GTT for the 339 MiB chunk-scale arena). Full trial data, kernel-bandwidth tables, and release history live in the [v0.7.0 Benchmark Report](docs/2026-12-27-strigid-v070-gfx1151-benchmark-results.md), [docs/assets/generated/](docs/assets/generated/), and [CHANGELOG.md](CHANGELOG.md).
+
+### Quantization Accuracy — Q8_0 vs Aggressive IQ4_NL (Measured on v0.5.0)
+
+Evaluated on v0.5.0 in pure trunk-only autoregressive mode (speculation off, full unscreened 262,144-vocab logits reduced in FP64 on GPU). Model weights are unchanged in v0.7.0, and all 10 v0.7.0 GPU parity oracles verify **0 differences** ([full PPL/KL report](docs/2026-12-24-strigid-v050-ppl-kl-evaluation.md)):
+
+| Corpus (Chunks × Context, Scored Window) | Q8_0 PPL | Aggressive IQ4_NL PPL | ΔPPL | Mean KL (nats) | p99 KL (nats) | Top-1 Agreement |
+|---|---:|---:|---:|---:|---:|---:|
+| **WikiText-2 Test** (572 × 512 = 292,864 tok, ctx-warmed) | 6.6818 | **6.7271** | **+0.0453 (+0.68%)** | **0.0137** | **0.1105** | **94.67%** |
+| **WikiText-2 Test** (572 × 512 = 292,864 tok, full-chunk) | 8.5572 | **8.6216** | **+0.0644 (+0.75%)** | **0.0154** | **0.1225** | **94.19%** |
+| **Systems Code 32k** (64 × 512 = 32,768 tok, ctx-warmed) | 2.4534 | **2.4582** | **+0.0048 (+0.20%)** | **0.0134** | **0.1303** | **96.37%** |
+| **Systems Code 32k** (64 × 512 = 32,768 tok, full-chunk) | 3.7594 | **3.7667** | **+0.0073 (+0.20%)** | **0.0165** | **0.1446** | **95.57%** |
+
+---
+
+## Repository Map
 
 | Path | Description |
 |---|---|
-| [`docs/strix-halo-build-and-benchmark-guide.md`](docs/strix-halo-build-and-benchmark-guide.md) | Step-by-step BIOS/kernel `120 GiB` GTT setup, Hugging Face weight staging (`MXFP4-IQ4NL-Aggressive-MTP`, `MXFP4-Q8_0-MTP`, & Unsloth `UD-Q4_K_XL`), `.sngram` builder, and Quadlet deployment |
-| [`docs/architecture-and-roadmap.md`](docs/architecture-and-roadmap.md) | Clean-room architecture, `gfx1151` `IQ4_NL` / `Q8_0` / `MXFP4` HIP megakernel optimisations, 4-tier speculative decoding, and `StrigidMemoryArbiter` design |
-| [`docs/2026-12-27-strigid-v070-gfx1151-benchmark-results.md`](docs/2026-12-27-strigid-v070-gfx1151-benchmark-results.md) | `v0.7.0` `GPU_MAX_HW_QUEUES=2` dual-stream fix + 16-row 4-bit RaBitQ screen + `[k/64][n][2]` chunk-scale WMMA + WMMA ViT report (`158.5 tok/s` `edit-greedy` / `163.0` pk, `119.4 tok/s` `code-greedy` `+10.7%`, `101.8 tok/s` `think-greedy` `+10.9%`, `214.2 tok/s` `conc=8` `+22.0%`, `270.1 tok/s` 16-session batch, `2,726 / 2,645 tok/s` `32k/100k` prefill, `-24.1%` WMMA ViT) |
-| [`docs/2026-12-25-strigid-v060-gfx1151-benchmark-results.md`](docs/2026-12-25-strigid-v060-gfx1151-benchmark-results.md) | `v0.6.0` Gufo `v0.45.0` + `IQ4_NL` megakernel fusion report (`72.6 tok/s` pure-AR, `155.4 tok/s` `edit-greedy`, `180.5–186.9 tok/s` `conc=4` / `205.7` decode, `2,723 tok/s` `8k` prefill, `74.29%` MTP acceptance, `0.14 s` ViT) |
-| [`docs/2026-12-24-strigid-v050-ppl-kl-evaluation.md`](docs/2026-12-24-strigid-v050-ppl-kl-evaluation.md) | Paired pure-AR `Q8_0` vs `Aggressive IQ4_NL` Perplexity & full-262k-vocab `FP64` `KL(P_Q8 \|\| P_IQ4)` report (`+0.68%` WikiText-2 ΔPPL, `+0.20%` Code ΔPPL, `0.0134–0.0137` mean KL, `94.7–96.4%` top-1 agreement) |
-| [`docs/2026-12-23-strigid-iq4nl-mixed-dense-benchmarks.md`](docs/2026-12-23-strigid-iq4nl-mixed-dense-benchmarks.md) | 3-arm `Q8_0` vs `Safe IQ4_NL` vs `Aggressive IQ4_NL` (`v0.5.0`) benchmark report (`+16.3% – +21.1%` median decode, `122.7 tok/s` `conc=4`, `54.22%` MTP acceptance) |
-| [`docs/2026-12-22-strigid-v04-gfx1151-benchmark-results.md`](docs/2026-12-22-strigid-v04-gfx1151-benchmark-results.md) | Controlled `v0.3.1 → v0.4.0` before-and-after evaluation (`+8.5% – +10.9%` cold prefill, `+7.1%` `conc=2` to `101.3 tok/s`, `+5.1%` sampled code, `4/4` byte-exact greedy parity) |
-| [`docs/2026-12-21-strigid-v03-gfx1151-benchmark-results.md`](docs/2026-12-21-strigid-v03-gfx1151-benchmark-results.md) | Full `v0.3.0` / `v0.3.1` Strix Halo benchmark report, `strigid-gemv-bench` kernel timings, and greedy parity tables |
-| [`docs/2026-12-20-strigid-v02-gfx1151-benchmark-results.md`](docs/2026-12-20-strigid-v02-gfx1151-benchmark-results.md) | Initial `v0.1` -> `v0.2` bring-up and speculative lookup ablation |
-| [`deploy/strix-halo/`](deploy/strix-halo/) | Multi-stage `gfx1151` [`Containerfile`](deploy/strix-halo/Containerfile) and hardened Podman Quadlet / socket-proxy / `MiniMax-H3-Image` sidecar templates |
-| [`tools/`](tools/) & [`tests/`](tests/) | Offline `.sngram` Misra-Gries builder, `BF16 -> IQ4_NL` streaming quantizer, GGUF Tekken tokenizer CLI, 6-gate HTTP verifier, and C++20/HIP unit & oracle suites |
-| [`engine/`](engine/) | Clean-room MIT fork of [`gufo-org/gufo`](https://github.com/gufo-org/gufo) (`v0.44.0`–`v0.45.0`, `C++20/HIP` + `Rust`) |
-| [`LICENSE`](LICENSE) | MIT License (`gufo` contributors & `Strigid` contributors) |
+| [`CHANGELOG.md`](CHANGELOG.md) | Per-version summary of releases and benchmark milestones (`v0.1.0` through `v0.7.0`) |
+| [`docs/strix-halo-build-and-benchmark-guide.md`](docs/strix-halo-build-and-benchmark-guide.md) | BIOS/kernel 120 GiB GTT setup, weight download and quantization, `.sngram` builder, and Quadlet setup |
+| [`docs/architecture-and-roadmap.md`](docs/architecture-and-roadmap.md) | Clean-room provenance, HIP megakernel design, wave32 bandwidth tables, memory budget, and roadmap |
+| [`docs/2026-12-27-strigid-v070-gfx1151-benchmark-results.md`](docs/2026-12-27-strigid-v070-gfx1151-benchmark-results.md) | Full v0.7.0 benchmark report, clean-boot memory audit, matched concurrency sweeps, and ViT timings |
+| [`docs/2026-12-24-strigid-v050-ppl-kl-evaluation.md`](docs/2026-12-24-strigid-v050-ppl-kl-evaluation.md) | Paired pure-AR perplexity and full-vocabulary KL-divergence evaluation (Q8_0 vs Aggressive IQ4_NL) |
+| [`docs/index.md`](docs/index.md) | Index of all architecture notes, historical benchmark reports (`v0.2`–`v0.7`), and generated JSON artifacts |
+| [`deploy/strix-halo/`](deploy/strix-halo/) | Multi-stage Strix Halo `Containerfile`, systemd Podman Quadlet, and MiniMax-H3-Image sidecar templates |
+| [`tools/`](tools/) & [`tests/`](tests/) | Streaming `BF16 → IQ4_NL` quantizer, `.sngram` builder, tokenizer CLI, HTTP verifier, and unit/oracle suites |
+| [`engine/`](engine/) | MIT fork of [`gufo-org/gufo`](https://github.com/gufo-org/gufo) (`C++20/HIP` + `Rust`) |
+| [`LICENSE`](LICENSE) | MIT License (`gufo` contributors and `Strigid` contributors) |
+
+---
+
+## Provenance & Attribution
+
+Strigid was developed from scratch in a strict clean room (no proprietary binaries, containers, or closed archives were ever inspected) — led by **Google Gemini** (via Antigravity, including an independent Gemini Neon Extra-High kernel and roofline audit) and assisted by **xAI Grok** (safety and register-pressure review) on top of MIT-licensed [`gufo-org/gufo`](https://github.com/gufo-org/gufo). Etymology, clean-room rules, and full attribution live in [`docs/architecture-and-roadmap.md`](docs/architecture-and-roadmap.md#1-goal-clean-room-provenance--ai-led-attribution).
