@@ -313,6 +313,20 @@ void TestSpeculativeLookupAndNgram() {
   const auto high_conf_preempt =
       short_lookup.Draft(short_hist, 604, 3, 7, false, /*cpu_only=*/false);
   assert((high_conf_preempt == std::vector<std::int32_t>{701, 702, 703}));
+  assert(short_lookup.HasNgramIdiom(short_hist, 604, 3, /*sampled=*/false));
+  assert(!short_lookup.HasNgramIdiom(query_hist, 104, 3, /*sampled=*/false));
+
+  // v0.7.1: `FindLongRangeCopy` retrieves 15-token (`kCopyDepth`) zero-MTP
+  // copies from > 70,000 tokens earlier in the conversation (well beyond
+  // upstream `FindCopy`'s 16,384-token window).
+  history.insert(history.end(),
+                 {50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 70, 71, 72});
+  const auto lr_copy =
+      session_lookup.FindLongRangeCopy(history, 73, /*least=*/16, /*depth=*/15);
+  assert(lr_copy.match == 16);
+  assert((lr_copy.tokens ==
+          std::vector<std::int32_t>{80, 81, 82, 83, 84, 85, 86, 87, 5000, 5001,
+                                    5002, 5003, 5004, 5005, 5006}));
 
   std::filesystem::remove(tmp_ngram);
 }

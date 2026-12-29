@@ -143,6 +143,30 @@ public:
       std::span<const std::int32_t> mtp_drafts, std::size_t max_extra,
       bool sampled = false, bool session_only = false);
 
+  struct LongRangeCopy {
+    std::size_t match{0};
+    std::vector<std::int32_t> tokens;
+  };
+
+  /// Syncs the incremental 3-gram hash index with `history` (`O(delta)`) and
+  /// searches the full `262k` session history for the longest suffix of
+  /// `[history, current_token]` of at least `least` tokens (up to 32, ties
+  /// broken by latest occurrence), returning up to `depth` continuation tokens
+  /// (wrapping periodically if `from + j >= history.size() + 1`).
+  [[nodiscard]] LongRangeCopy FindLongRangeCopy(
+      std::span<const std::int32_t> history, std::int32_t current_token,
+      std::size_t least, std::size_t depth);
+
+  /// Keeps the incremental 3-gram hash index synced with `history` (`O(delta)`).
+  void Observe(std::span<const std::int32_t> history);
+
+  /// True when the OS-page-cached `.sngram` table has an ultra-high-confidence
+  /// (`>= 0.82` greedy / `>= 0.85` sampled) multi-token idiom match.
+  [[nodiscard]] bool HasNgramIdiom(std::span<const std::int32_t> history,
+                                   std::int32_t current_token,
+                                   std::size_t short_depth,
+                                   bool sampled = false) const;
+
 private:
   void SyncIndex(std::span<const std::int32_t> history);
   void InsertPosition(std::span<const std::int32_t> history,
