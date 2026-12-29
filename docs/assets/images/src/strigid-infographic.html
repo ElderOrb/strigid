@@ -652,45 +652,45 @@
     <div class="kpi-card focal">
       <div class="kpi-top">
         <span class="kpi-label">Code-Edit &amp; 15-Tok Copy</span>
-        <span class="badge badge-accent">181.4 Pk · +10.2%</span>
+        <span class="badge badge-accent">170.4 Max · +6.2%</span>
       </div>
       <div>
-        <span class="kpi-num">174.7</span><span class="kpi-unit">tok/s</span>
+        <span class="kpi-num">166.8</span><span class="kpi-unit">tok/s</span>
       </div>
-      <div class="kpi-foot"><strong>136.7–174.7 tok/s</strong> edit · <strong>127.5–156.0</strong> probes · <strong>74.0 tok/s</strong> pure AR (32.9 cand)</div>
+      <div class="kpi-foot"><strong>134.6–166.8 tok/s</strong> edit · <strong>128.5–144.0</strong> probes · <strong>74.0 tok/s</strong> pure AR (32.9 cand)</div>
     </div>
 
     <div class="kpi-card">
       <div class="kpi-top">
         <span class="kpi-label">Tools, Code &amp; Think</span>
-        <span class="badge badge-blue">+6.1% Tools · 121+ Code</span>
+        <span class="badge badge-blue">130.3 Tools · 122.8 Code</span>
       </div>
       <div>
-        <span class="kpi-num">132.3</span><span class="kpi-unit">tok/s</span>
+        <span class="kpi-num">130.3</span><span class="kpi-unit">tok/s</span>
       </div>
-      <div class="kpi-foot"><strong>132.3 / 98.9</strong> tools (<strong>0.52 s</strong>) · <strong>121.3 / 101.4</strong> code · <strong>102.6</strong> think · <strong>94.9</strong> prose</div>
+      <div class="kpi-foot"><strong>130.3 / 99.6</strong> tools (<strong>0.46 s</strong>) · <strong>122.8 / 102.4</strong> code · <strong>105.7</strong> think · <strong>95.5</strong> prose</div>
     </div>
 
     <div class="kpi-card">
       <div class="kpi-top">
         <span class="kpi-label">8-Stream Concurrency</span>
-        <span class="badge badge-green">246.4 Dec · 207.2 T=1</span>
+        <span class="badge badge-green">246.1 Dec · 202.2 T=1</span>
       </div>
       <div>
-        <span class="kpi-num">220.8</span><span class="kpi-unit">tok/s</span>
+        <span class="kpi-num">221.1</span><span class="kpi-unit">tok/s</span>
       </div>
-      <div class="kpi-foot"><strong>152.9 / 184.5 / 220.8</strong> @ 2/4/8 T=0 · <strong>207.2</strong> @ 8 T=1 · <strong>215.9 / 270.6</strong> 8/16-sess</div>
+      <div class="kpi-foot"><strong>147.7 / 186.9 / 221.1</strong> @ 2/4/8 T=0 · <strong>202.2</strong> @ 8 T=1 · <strong>215.8 / 270.9</strong> 8/16-sess</div>
     </div>
 
     <div class="kpi-card">
       <div class="kpi-top">
         <span class="kpi-label">20-WGP Chunk Prefill</span>
-        <span class="badge badge-amber">2,841 Pk · 1.44 s Agent</span>
+        <span class="badge badge-amber">2,876 Max · 0.66 s Warm</span>
       </div>
       <div>
-        <span class="kpi-num">2,839</span><span class="kpi-unit">tok/s</span>
+        <span class="kpi-num">2,852</span><span class="kpi-unit">tok/s</span>
       </div>
-      <div class="kpi-foot"><strong>2,839 / 2,760 / 2,654</strong> @ 8k/32k/100k · <strong>0.66 s</strong> warm · <strong>0.16–1.16 s</strong> ViT</div>
+      <div class="kpi-foot"><strong>2,852 / 2,842 / 2,656</strong> @ 8k/32k/100k · <strong>1.55 s</strong> turn · <strong>0.16–1.16 s</strong> ViT</div>
     </div>
   </section>
 
@@ -699,7 +699,7 @@
     <!-- Left: End-to-End Streaming HTTP Throughput -->
     <div class="panel">
       <div class="panel-head">
-        <span class="panel-title">End-to-End Streaming HTTP Decode Throughput (v0.7.1)</span>
+        <span class="panel-title">End-to-End Streaming HTTP Decode Throughput (v0.7.1 A/B/B/A)</span>
         <span class="panel-sub">Mistral 5 Nano 95B-A7B (Aggressive IQ4_NL/Q8_0 + MXFP4) · Scale: 0–225 tok/s</span>
       </div>
 
@@ -710,39 +710,39 @@
           <div class="bar-val">74.0 tok/s</div>
         </div>
         <div class="bar-row">
-          <div class="bar-name">Sampled — Code <span>(102.2 pk, +3.0% SignRow)</span></div>
-          <div class="bar-track"><div class="bar-fill fill-blue" style="width: 45.1%;"></div></div>
-          <div class="bar-val">101.4 tok/s</div>
+          <div class="bar-name">Sampled — Code <span>(104.6 max, 84.5 think)</span></div>
+          <div class="bar-track"><div class="bar-fill fill-blue" style="width: 45.5%;"></div></div>
+          <div class="bar-val">102.4 tok/s</div>
         </div>
         <div class="bar-row">
-          <div class="bar-name">Thinking — Reasoning <span>(105.3 pk, 84.1 T=1)</span></div>
-          <div class="bar-track"><div class="bar-fill fill-slate" style="width: 45.6%;"></div></div>
-          <div class="bar-val">102.6 tok/s</div>
+          <div class="bar-name">Thinking — Reasoning <span>(107.1 max, +2.5% T=0)</span></div>
+          <div class="bar-track"><div class="bar-fill fill-slate" style="width: 47.0%;"></div></div>
+          <div class="bar-val">105.7 tok/s</div>
         </div>
         <div class="bar-row">
-          <div class="bar-name">Code Gen — Greedy <span>(124.1 pk, +1.6%)</span></div>
-          <div class="bar-track"><div class="bar-fill fill-slate" style="width: 53.9%;"></div></div>
-          <div class="bar-val">121.3 tok/s</div>
+          <div class="bar-name">Code Gen — Greedy <span>(124.7 max, +1.1%)</span></div>
+          <div class="bar-track"><div class="bar-fill fill-slate" style="width: 54.6%;"></div></div>
+          <div class="bar-val">122.8 tok/s</div>
         </div>
         <div class="bar-row">
-          <div class="bar-name">Thinking — Tool Call <span>(133.8 pk, +6.1%)</span></div>
-          <div class="bar-track"><div class="bar-fill fill-blue" style="width: 58.8%;"></div></div>
-          <div class="bar-val">132.3 tok/s</div>
+          <div class="bar-name">Thinking — Tool Call <span>(133.0 max, 80/80 ok)</span></div>
+          <div class="bar-track"><div class="bar-fill fill-blue" style="width: 57.9%;"></div></div>
+          <div class="bar-val">130.3 tok/s</div>
         </div>
         <div class="bar-row">
-          <div class="bar-name"><strong>Code Edit — 15-Tok Copy</strong> <span>(181.4 pk, +10.2%)</span></div>
-          <div class="bar-track"><div class="bar-fill fill-accent" style="width: 77.6%;"></div></div>
-          <div class="bar-val accent">174.7 tok/s</div>
+          <div class="bar-name"><strong>Code Edit — 15-Tok Copy</strong> <span>(170.4 max, +6.2%)</span></div>
+          <div class="bar-track"><div class="bar-fill fill-accent" style="width: 74.1%;"></div></div>
+          <div class="bar-val accent">166.8 tok/s</div>
         </div>
         <div class="bar-row">
-          <div class="bar-name">Concurrent — 8 Sampled <span>(230.3 dec, +14.2%)</span></div>
-          <div class="bar-track"><div class="bar-fill fill-dark" style="width: 92.1%;"></div></div>
-          <div class="bar-val">207.2 tok/s</div>
+          <div class="bar-name">Concurrent — 8 Sampled <span>(222.9 dec, 7 seeds)</span></div>
+          <div class="bar-track"><div class="bar-fill fill-dark" style="width: 89.9%;"></div></div>
+          <div class="bar-val">202.2 tok/s</div>
         </div>
         <div class="bar-row">
-          <div class="bar-name"><strong>Concurrent — 8 Greedy</strong> <span>(246.4 dec, 8 users)</span></div>
-          <div class="bar-track"><div class="bar-fill fill-accent" style="width: 98.1%;"></div></div>
-          <div class="bar-val accent">220.8 tok/s</div>
+          <div class="bar-name"><strong>Concurrent — 8 Greedy</strong> <span>(246.1 dec, 8 users)</span></div>
+          <div class="bar-track"><div class="bar-fill fill-accent" style="width: 98.3%;"></div></div>
+          <div class="bar-val accent">221.1 tok/s</div>
         </div>
       </div>
 
@@ -753,7 +753,7 @@
         </div>
         <div class="sub-metric-item">
           <span class="sm-k">VerifyPlanner Yield &amp; Structured Output</span>
-          <span class="sm-v"><span class="mono">75.51%</span> MTP (<span class="mono">86.2%</span> @8) · <span class="mono">30/30</span> JSON · <span class="mono">80/80</span> Tools</span>
+          <span class="sm-v"><span class="mono">75.07%</span> MTP (<span class="mono">+1.55 pp</span>) · <span class="mono">30/30</span> JSON · <span class="mono">80/80</span> Tools</span>
         </div>
       </div>
     </div>
@@ -804,7 +804,7 @@
       </div>
 
       <div class="rf-note">
-        <span><strong>10/10 GPU Oracles:</strong> <code>0</code> diffs across 8/16-sess <code>batch-check</code> (<code>215.9 / 270.6</code>), 16-row <code>rollback</code>, <code>spec</code> &amp; ViT.</span>
+        <span><strong>10/10 GPU Oracles:</strong> <code>0</code> diffs across 8/16-sess <code>batch-check</code> (<code>215.8 / 270.9</code>), 16-row <code>rollback</code>, <code>spec</code> &amp; ViT.</span>
         <span class="badge badge-green">0 Diffs · 16-WGP Mask</span>
       </div>
     </div>
@@ -818,9 +818,9 @@
         <span class="pillar-title">16/20-WGP 2-Queue Megakernels &amp; WMMA</span>
       </div>
       <ul class="bullet-list">
-        <li><strong>16-WGP Decode side_ &amp; 20-WGP Prefill idx_side_:</strong> Masks decode <code>side_</code> to 16 WGPs (<code>0xFFFF</code>) while running prefill overlap across all 20 WGPs (<code>2,839 tok/s</code> @ 8k).</li>
+        <li><strong>16-WGP Decode side_ &amp; 20-WGP Prefill idx_side_:</strong> Masks decode <code>side_</code> to 16 WGPs (<code>0xFFFF</code>) while preserving full 20-WGP prefill (<code>2,852 tok/s</code> @ 8k).</li>
         <li><strong>Dual-Issue kPaired IQ4_NL GEMV &amp; GdpMega:</strong> Pairs <code>v_dot4_i32_iu8</code> accumulators across rows + single-launch <code>GdpMegaKernel</code> (<code>18.74 ms</code> 3-row 95B verify).</li>
-        <li><strong>[k/64][n][2] Chunk-Scale SwapHalves WMMA:</strong> 2-chunk 64-elem WMMA loads + 112-row <code>MoeRegW</code> sustain <code>2,760 / 2,654 tok/s</code> @ 32k/100k (<code>1.44 s</code> warm 38k agent).</li>
+        <li><strong>[k/64][n][2] Chunk-Scale SwapHalves WMMA:</strong> 2-chunk 64-elem WMMA loads + 112-row <code>MoeRegW</code> sustain <code>2,842 / 2,656 tok/s</code> @ 32k/100k (<code>0.66 s</code> warm 38k TTFT).</li>
         <li><strong>131k-Bitmap FP8 DSA &amp; 64-Bit GdpReplay:</strong> Register + LDS-bitmap <code>FP8</code> top-<code>2,048</code> selector + 16-row zero-copy GDP row log (<code>&minus;1.5 GB</code> VRAM).</li>
       </ul>
     </div>
@@ -832,8 +832,8 @@
       </div>
       <ul class="bullet-list">
         <li><strong>3-Stage Column-Scaled ScreenHead:</strong> Column/mean-scaled 2,048-col prefix → 1,024-col rest → 2nd-bit sketch cuts exact LM-head rows <code>4.0×</code> (<code>130 → 32.9/row</code>, <code>74.0 tok/s</code> AR).</li>
-        <li><strong>15-Token Zero-MTP + 262k O(1) Copies:</strong> Verifies 15 copied tokens in 1 pass (<code>+10.2%</code> edit to <code>174.7 tok/s</code>, <code>181.4</code> pk; <code>+6.1%</code> tools to <code>132.3</code>) across full <code>262k</code> context.</li>
-        <li><strong>Interleaved SignRow &amp; 220.8 / 207.2 @ 8:</strong> Interleaves vocab across 128 sign chunks (<code>75.51%</code> MTP acc), lifting 8-stream sampled <code>+14.2%</code> (<code>230.3</code> dec) &amp; greedy to <code>246.4</code> dec.</li>
+        <li><strong>15-Token Zero-MTP + 262k O(1) Copies:</strong> Verifies 15 copied tokens in 1 pass (<code>+6.2%</code> edit to <code>166.8 tok/s</code>, <code>170.4</code> max; <code>+7.4%</code> math probe; <code>+4.5%</code> 16k QA).</li>
+        <li><strong>Interleaved SignRow &amp; 221.1 / 202.2 @ 8:</strong> Interleaves vocab across 128 sign chunks (<code>75.07%</code> MTP acc, <code>+1.55 pp</code>), sustaining <code>246.1 / 222.9 tok/s</code> decode @ 8 streams.</li>
         <li><strong>Bounded JSON-Schema &amp; Coupled/Guided:</strong> Work-bounded schema compiler, Gumbel-max <code>CoupledSampling</code>, <code>262k</code> hash ring, and <code>128 MiB</code> <code>.sngram</code>.</li>
       </ul>
     </div>
@@ -875,7 +875,7 @@
   <!-- FOOTER -->
   <footer class="footer">
     <span><strong>github.com/strigid-ai/strigid</strong> · Bundled <code>strigid-quantize-dense</code> + 10 GPU Oracles + Podman <code>Containerfile</code> (ROCm 10.1)</span>
-    <span>8-Stream: <strong>220.8 tok/s</strong> (246.4 dec) · <strong>50.4 GiB</strong> MemAvailable (8 slots) · Clean-room MIT</span>
+    <span>8-Stream: <strong>221.1 tok/s</strong> (246.1 dec) · <strong>50.4 GiB</strong> MemAvailable (8 slots) · Clean-room MIT</span>
   </footer>
 
 </div>

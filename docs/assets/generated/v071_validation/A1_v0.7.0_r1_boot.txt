@@ -1,0 +1,9 @@
+=== [PHASE A1] v0.7.0 (localhost/strigid:v0.7.0) round=1 | pre_boot: MemAvail=123005MiB GTT=17MiB edge=+22.0°C tctl=+24.9°C ppt=10.77 W ===
+settled_+4s (boot=23.70s): MemAvail=51621MiB GTT=70933MiB edge=+22.0°C tctl=+25.9°C ppt=10.71 W
+2026-12-29 07:34:32 [INFO] [gpu] event=queue_budget kind=llm observed=0 budget=8 expected_max=3 cap=2
+2026-12-29 07:34:53 [INFO] [nemochonk] event=side_stream concurrent=true at_init=true after_load=true
+2026-12-29 07:34:55 [INFO] [nemochonk cache] schema=component-cache-v1 event=backing_prepared committed_bytes=2147483648 long_term_pinned_bytes=0 capacity_bytes=15220277248 backing=state_pages prepare_ms=301
+2026-12-29 07:34:55 [INFO] [loader] event=load_completed kind=text elapsed_ms=23036 monotonic_us=353650251433 model=nemochonk-nano-95b-a7b sessions=8 context_tokens=262144 speculative=mtp draft_limit=7 disk_cache=off served_names=nemochonk-nano-95b-a7b,qwen3.8-flash-next rss_mib=391 host_available_mib=56508 gpu_device_used_mib=66059 gpu_device_total_mib=122880 state_reserved_mib=20736 state_mapped_mib=0 state_pooled_mib=4730 state_outstanding_mib=16006
+2026-12-29 07:34:55 [INFO] [server] event=listening monotonic_us=353650251630 address=http://127.0.0.1:18735 max_connections=16 max_body_bytes=33554432
+post_phase: MemAvail=42645MiB GTT=79668MiB edge=+67.0°C tctl=+80.6°C ppt=122.07 W
+2026-12-29 07:34:53 [INFO] [nemochonk] event=side_stream concurrent=true at_init=true after_load=true

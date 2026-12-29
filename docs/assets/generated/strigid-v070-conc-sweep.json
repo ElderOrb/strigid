@@ -15,7 +15,11 @@
       "sustained_decode_aggregate_tps": 113.6,
       "draft_tokens_total": 383,
       "draft_tokens_accepted_total": 242,
-      "mean_acceptance_pct": 63.19
+      "mean_acceptance_pct": 63.19,
+      "seed_base": 0,
+      "stream_seeds": [
+        0
+      ]
     },
     "2": {
       "concurrency": 2,
@@ -29,7 +33,12 @@
       "sustained_decode_aggregate_tps": 154.4,
       "draft_tokens_total": 668,
       "draft_tokens_accepted_total": 456,
-      "mean_acceptance_pct": 68.26
+      "mean_acceptance_pct": 68.26,
+      "seed_base": 0,
+      "stream_seeds": [
+        0,
+        0
+      ]
     },
     "4": {
       "concurrency": 4,
@@ -43,7 +52,14 @@
       "sustained_decode_aggregate_tps": 194.1,
       "draft_tokens_total": 1142,
       "draft_tokens_accepted_total": 866,
-      "mean_acceptance_pct": 75.83
+      "mean_acceptance_pct": 75.83,
+      "seed_base": 0,
+      "stream_seeds": [
+        0,
+        0,
+        0,
+        0
+      ]
     },
     "8": {
       "concurrency": 8,
@@ -57,7 +73,18 @@
       "sustained_decode_aggregate_tps": 238.4,
       "draft_tokens_total": 1751,
       "draft_tokens_accepted_total": 1374,
-      "mean_acceptance_pct": 78.47
+      "mean_acceptance_pct": 78.47,
+      "seed_base": 0,
+      "stream_seeds": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
     }
   },
   "sampled": {
@@ -73,7 +100,11 @@
       "sustained_decode_aggregate_tps": 89.7,
       "draft_tokens_total": 294,
       "draft_tokens_accepted_total": 214,
-      "mean_acceptance_pct": 72.79
+      "mean_acceptance_pct": 72.79,
+      "seed_base": 500,
+      "stream_seeds": [
+        510
+      ]
     },
     "2": {
       "concurrency": 2,
@@ -87,7 +118,12 @@
       "sustained_decode_aggregate_tps": 129.0,
       "draft_tokens_total": 640,
       "draft_tokens_accepted_total": 464,
-      "mean_acceptance_pct": 72.5
+      "mean_acceptance_pct": 72.5,
+      "seed_base": 500,
+      "stream_seeds": [
+        520,
+        521
+      ]
     },
     "4": {
       "concurrency": 4,
@@ -101,7 +137,14 @@
       "sustained_decode_aggregate_tps": 170.0,
       "draft_tokens_total": 1083,
       "draft_tokens_accepted_total": 831,
-      "mean_acceptance_pct": 76.73
+      "mean_acceptance_pct": 76.73,
+      "seed_base": 500,
+      "stream_seeds": [
+        540,
+        541,
+        542,
+        543
+      ]
     },
     "8": {
       "concurrency": 8,
@@ -115,7 +158,18 @@
       "sustained_decode_aggregate_tps": 198.7,
       "draft_tokens_total": 1597,
       "draft_tokens_accepted_total": 1306,
-      "mean_acceptance_pct": 81.78
+      "mean_acceptance_pct": 81.78,
+      "seed_base": 500,
+      "stream_seeds": [
+        580,
+        581,
+        582,
+        583,
+        584,
+        585,
+        586,
+        587
+      ]
     }
   },
   "v060_matched": {
@@ -132,7 +186,11 @@
         "sustained_decode_aggregate_tps": 94.4,
         "draft_tokens_total": 377,
         "draft_tokens_accepted_total": 235,
-        "mean_acceptance_pct": 62.33
+        "mean_acceptance_pct": 62.33,
+        "seed_base": 0,
+        "stream_seeds": [
+          0
+        ]
       },
       "2": {
         "concurrency": 2,
@@ -146,7 +204,12 @@
         "sustained_decode_aggregate_tps": 144.5,
         "draft_tokens_total": 681,
         "draft_tokens_accepted_total": 491,
-        "mean_acceptance_pct": 72.1
+        "mean_acceptance_pct": 72.1,
+        "seed_base": 0,
+        "stream_seeds": [
+          0,
+          0
+        ]
       },
       "4": {
         "concurrency": 4,
@@ -160,7 +223,14 @@
         "sustained_decode_aggregate_tps": 187.6,
         "draft_tokens_total": 1194,
         "draft_tokens_accepted_total": 876,
-        "mean_acceptance_pct": 73.37
+        "mean_acceptance_pct": 73.37,
+        "seed_base": 0,
+        "stream_seeds": [
+          0,
+          0,
+          0,
+          0
+        ]
       },
       "8": {
         "concurrency": 8,
@@ -174,7 +244,18 @@
         "sustained_decode_aggregate_tps": 215.4,
         "draft_tokens_total": 1747,
         "draft_tokens_accepted_total": 1405,
-        "mean_acceptance_pct": 80.42
+        "mean_acceptance_pct": 80.42,
+        "seed_base": 0,
+        "stream_seeds": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
       }
     },
     "sampled": {
@@ -190,7 +271,11 @@
         "sustained_decode_aggregate_tps": 95.7,
         "draft_tokens_total": 289,
         "draft_tokens_accepted_total": 233,
-        "mean_acceptance_pct": 80.62
+        "mean_acceptance_pct": 80.62,
+        "seed_base": 500,
+        "stream_seeds": [
+          510
+        ]
       },
       "2": {
         "concurrency": 2,
@@ -204,7 +289,12 @@
         "sustained_decode_aggregate_tps": 123.3,
         "draft_tokens_total": 605,
         "draft_tokens_accepted_total": 456,
-        "mean_acceptance_pct": 75.37
+        "mean_acceptance_pct": 75.37,
+        "seed_base": 500,
+        "stream_seeds": [
+          520,
+          521
+        ]
       },
       "4": {
         "concurrency": 4,
@@ -218,7 +308,14 @@
         "sustained_decode_aggregate_tps": 153.8,
         "draft_tokens_total": 1184,
         "draft_tokens_accepted_total": 857,
-        "mean_acceptance_pct": 72.38
+        "mean_acceptance_pct": 72.38,
+        "seed_base": 500,
+        "stream_seeds": [
+          540,
+          541,
+          542,
+          543
+        ]
       },
       "8": {
         "concurrency": 8,
@@ -232,7 +329,18 @@
         "sustained_decode_aggregate_tps": 180.9,
         "draft_tokens_total": 1602,
         "draft_tokens_accepted_total": 1364,
-        "mean_acceptance_pct": 85.14
+        "mean_acceptance_pct": 85.14,
+        "seed_base": 500,
+        "stream_seeds": [
+          580,
+          581,
+          582,
+          583,
+          584,
+          585,
+          586,
+          587
+        ]
       }
     }
   },
@@ -305,5 +413,9 @@
         "sustained_decode_delta_pct": 9.84
       }
     }
+  },
+  "seed_policy": {
+    "greedy": "temperature=0 (deterministic greedy argmax, seed=0)",
+    "sampled": "temperature=1.0, top_p=0.95, top_k=20, seed = seed_base + concurrency * 10 + stream_idx (seed_base=500)"
   }
 }
