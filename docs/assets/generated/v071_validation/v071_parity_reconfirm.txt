@@ -1,0 +1,496 @@
+--- strigid-stream-kernels-test (queues=2) ---
+PASS: 2 queues, concurrent init 5/5, after 25-stream churn & idle 5/5
+--- strigid-vision-kernels-test ---
+patches 2 x 2                      relative L2 0.00e+00, worst 0.00e+00 of the RMS
+patch embedding 2 x 2              relative L2 4.59e-07, worst 2.58e-06 of the RMS
+patches 6 x 14                     relative L2 0.00e+00, worst 0.00e+00 of the RMS
+patch embedding 6 x 14             relative L2 4.66e-07, worst 2.33e-06 of the RMS
+norm 4                             relative L2 2.05e-04, worst 1.93e-03 of the RMS
+merging norm 4                     relative L2 2.05e-04, worst 1.93e-03 of the RMS
+norm in place 4                    relative L2 4.83e-08, worst 5.90e-07 of the RMS
+norm 60                            relative L2 2.07e-04, worst 3.78e-03 of the RMS
+merging norm 60                    relative L2 2.07e-04, worst 3.78e-03 of the RMS
+norm in place 60                   relative L2 5.40e-08, worst 1.17e-06 of the RMS
+norm 132                           relative L2 2.07e-04, worst 3.45e-03 of the RMS
+merging norm 132                   relative L2 2.07e-04, worst 3.45e-03 of the RMS
+norm in place 132                  relative L2 5.84e-08, worst 1.16e-06 of the RMS
+projection 1 x 256 x 16            relative L2 6.27e-08, worst 2.70e-07 of the RMS
+linear 1 x 256 x 16                relative L2 1.95e-04, worst 6.21e-04 of the RMS
+GELU 1 x 256 x 16                  relative L2 1.87e-04, worst 1.20e-03 of the RMS
+projection 65 x 3072 x 2048        relative L2 1.18e-06, worst 7.09e-06 of the RMS
+linear 65 x 3072 x 2048            relative L2 2.08e-04, worst 1.94e-03 of the RMS
+GELU 65 x 3072 x 2048              relative L2 2.08e-04, worst 2.83e-03 of the RMS
+projection 130 x 2048 x 144        relative L2 9.64e-08, worst 8.07e-07 of the RMS
+residual 130 x 2048 x 144          relative L2 7.22e-08, worst 5.72e-07 of the RMS
+linear 130 x 2048 x 144            relative L2 2.07e-04, worst 1.93e-03 of the RMS
+GELU 130 x 2048 x 144              relative L2 2.08e-04, worst 3.00e-03 of the RMS
+projection 300 x 2048 x 2048       relative L2 1.18e-06, worst 8.01e-06 of the RMS
+residual 300 x 2048 x 2048         relative L2 8.32e-07, worst 5.66e-06 of the RMS
+linear 300 x 2048 x 2048           relative L2 2.08e-04, worst 1.89e-03 of the RMS
+GELU 300 x 2048 x 2048             relative L2 2.09e-04, worst 2.84e-03 of the RMS
+gated 68, up to 8                  relative L2 2.07e-04, worst 5.82e-03 of the RMS
+feed-forward 68, up to 8           relative L2 2.07e-04, worst 9.28e-04 of the RMS
+gated 68, up to 92221              relative L2 2.08e-04, worst 5.52e-03 of the RMS
+feed-forward 68, up to 92221       relative L2 2.08e-04, worst 9.59e-04 of the RMS
+merger 33                          relative L2 2.08e-04, worst 1.62e-03 of the RMS
+queries 2 x 2                      relative L2 2.10e-04, worst 1.12e-03 of the RMS
+keys 2 x 2                         relative L2 2.08e-04, worst 9.46e-04 of the RMS
+values 2 x 2                       relative L2 2.03e-04, worst 9.60e-04 of the RMS
+queries 6 x 14                     relative L2 2.07e-04, worst 1.90e-03 of the RMS
+keys 6 x 14                        relative L2 2.08e-04, worst 1.70e-03 of the RMS
+values 6 x 14                      relative L2 2.07e-04, worst 1.84e-03 of the RMS
+queries 110 x 82                   relative L2 2.08e-04, worst 1.94e-03 of the RMS
+keys 110 x 82                      relative L2 2.08e-04, worst 1.91e-03 of the RMS
+values 110 x 82                    relative L2 2.08e-04, worst 1.88e-03 of the RMS
+attention 4, normal scores         relative L2 2.50e-04, worst 1.74e-03 of the RMS
+attention 84, normal scores        relative L2 2.92e-04, worst 2.48e-03 of the RMS
+attention 1100, equal scores       relative L2 2.11e-04, worst 1.02e-03 of the RMS
+attention 1100, normal scores      relative L2 3.01e-04, worst 3.84e-03 of the RMS
+attention 1100, growing scores     relative L2 2.00e-04, worst 2.14e-03 of the RMS
+attention 1100, low first scores   relative L2 2.79e-04, worst 5.28e-03 of the RMS
+--- strigid-rollback-check (1..16 copy rows) ---
+prompt of 32 tokens
+single steps: yes
+  decode batch           25
+  decode of 1            470
+  decode of 2            10
+  decode of 3            13
+  prompt pass            6
+  session replaced       23
+  state read             281
+  tree 1 row 0           18
+  tree 1 row 1           12
+  tree 1 row 2           9
+  tree 1 row 3           49
+  tree 2 row 0           6
+  tree 2 row 1           17
+  tree 2 row 2           12
+  tree 2 row 3           30
+  verify 1 keep 1        49
+  verify 10 keep 4       1
+  verify 11 keep 1       1
+  verify 11 keep 10      2
+  verify 11 keep 2       1
+  verify 11 keep 5       1
+  verify 11 keep 6       1
+  verify 11 keep 8       1
+  verify 12 keep 1       27
+  verify 12 keep 12      3
+  verify 12 keep 3       1
+  verify 12 keep 5       1
+  verify 12 keep 8       3
+  verify 12 keep 9       4
+  verify 13 keep 11      1
+  verify 13 keep 12      1
+  verify 13 keep 4       1
+  verify 13 keep 5       1
+  verify 13 keep 7       1
+  verify 13 keep 8       1
+  verify 14 keep 11      1
+  verify 15 keep 6       2
+  verify 15 keep 9       1
+  verify 16 keep 1       27
+  verify 16 keep 10      1
+  verify 16 keep 16      3
+  verify 16 keep 7       1
+  verify 16 keep 8       3
+  verify 16 keep 9       3
+  verify 2 keep 1        42
+  verify 2 keep 2        10
+  verify 3 keep 1        39
+  verify 3 keep 2        9
+  verify 3 keep 3        9
+  verify 4 keep 1        36
+  verify 4 keep 2        5
+  verify 4 keep 3        8
+  verify 4 keep 4        10
+  verify 5 keep 1        38
+  verify 5 keep 2        4
+  verify 5 keep 3        7
+  verify 5 keep 4        8
+  verify 5 keep 5        6
+  verify 6 keep 1        39
+  verify 6 keep 2        9
+  verify 6 keep 3        5
+  verify 6 keep 4        5
+  verify 6 keep 5        8
+  verify 6 keep 6        6
+  verify 7 keep 1        39
+  verify 7 keep 2        6
+  verify 7 keep 3        4
+  verify 7 keep 4        3
+  verify 7 keep 5        4
+  verify 7 keep 6        6
+  verify 7 keep 7        4
+  verify 8 keep 1        38
+  verify 8 keep 2        5
+  verify 8 keep 3        3
+  verify 8 keep 4        4
+  verify 8 keep 5        3
+  verify 8 keep 6        5
+  verify 8 keep 7        4
+  verify 8 keep 8        4
+  verify 9 keep 1        4
+  verify 9 keep 3        1
+  verify 9 keep 8        3
+  verify 9 keep 9        6
+  verify abandoned       22
+  verify batch of 2      18
+  verify batch of 3      5
+  verify batch of 4      16
+prompt of 240 tokens
+single steps: yes
+  decode batch           25
+  decode of 1            470
+  decode of 2            10
+  decode of 3            13
+  prompt pass            6
+  session replaced       23
+  state read             281
+  tree 1 row 0           18
+  tree 1 row 1           12
+  tree 1 row 2           9
+  tree 1 row 3           49
+  tree 2 row 0           6
+  tree 2 row 1           17
+  tree 2 row 2           12
+  tree 2 row 3           30
+  verify 1 keep 1        49
+  verify 10 keep 4       1
+  verify 11 keep 1       1
+  verify 11 keep 10      2
+  verify 11 keep 2       1
+  verify 11 keep 5       1
+  verify 11 keep 6       1
+  verify 11 keep 8       1
+  verify 12 keep 1       27
+  verify 12 keep 12      3
+  verify 12 keep 3       1
+  verify 12 keep 5       1
+  verify 12 keep 8       3
+  verify 12 keep 9       4
+  verify 13 keep 11      1
+  verify 13 keep 12      1
+  verify 13 keep 4       1
+  verify 13 keep 5       1
+  verify 13 keep 7       1
+  verify 13 keep 8       1
+  verify 14 keep 11      1
+  verify 15 keep 6       2
+  verify 15 keep 9       1
+  verify 16 keep 1       27
+  verify 16 keep 10      1
+  verify 16 keep 16      3
+  verify 16 keep 7       1
+  verify 16 keep 8       3
+  verify 16 keep 9       3
+  verify 2 keep 1        42
+  verify 2 keep 2        10
+  verify 3 keep 1        39
+  verify 3 keep 2        9
+  verify 3 keep 3        9
+  verify 4 keep 1        36
+  verify 4 keep 2        5
+  verify 4 keep 3        8
+  verify 4 keep 4        10
+  verify 5 keep 1        38
+  verify 5 keep 2        4
+  verify 5 keep 3        7
+  verify 5 keep 4        8
+  verify 5 keep 5        6
+  verify 6 keep 1        39
+  verify 6 keep 2        9
+  verify 6 keep 3        5
+  verify 6 keep 4        5
+  verify 6 keep 5        8
+  verify 6 keep 6        6
+  verify 7 keep 1        39
+  verify 7 keep 2        6
+  verify 7 keep 3        4
+  verify 7 keep 4        3
+  verify 7 keep 5        4
+  verify 7 keep 6        6
+  verify 7 keep 7        4
+  verify 8 keep 1        38
+  verify 8 keep 2        5
+  verify 8 keep 3        3
+  verify 8 keep 4        4
+  verify 8 keep 5        3
+  verify 8 keep 6        5
+  verify 8 keep 7        4
+  verify 8 keep 8        4
+  verify 9 keep 1        4
+  verify 9 keep 3        1
+  verify 9 keep 8        3
+  verify 9 keep 9        6
+  verify abandoned       22
+  verify batch of 2      18
+  verify batch of 3      5
+  verify batch of 4      16
+prompt of 2030 tokens
+single steps: yes
+  decode batch           25
+  decode of 1            470
+  decode of 2            10
+  decode of 3            13
+  prompt pass            6
+  session replaced       23
+  state read             281
+  tree 1 row 0           18
+  tree 1 row 1           12
+  tree 1 row 2           9
+  tree 1 row 3           49
+  tree 2 row 0           6
+  tree 2 row 1           17
+  tree 2 row 2           12
+  tree 2 row 3           30
+  verify 1 keep 1        49
+  verify 10 keep 4       1
+  verify 11 keep 1       1
+  verify 11 keep 10      2
+  verify 11 keep 2       1
+  verify 11 keep 5       1
+  verify 11 keep 6       1
+  verify 11 keep 8       1
+  verify 12 keep 1       27
+  verify 12 keep 12      3
+  verify 12 keep 3       1
+  verify 12 keep 5       1
+  verify 12 keep 8       3
+  verify 12 keep 9       4
+  verify 13 keep 11      1
+  verify 13 keep 12      1
+  verify 13 keep 4       1
+  verify 13 keep 5       1
+  verify 13 keep 7       1
+  verify 13 keep 8       1
+  verify 14 keep 11      1
+  verify 15 keep 6       2
+  verify 15 keep 9       1
+  verify 16 keep 1       27
+  verify 16 keep 10      1
+  verify 16 keep 16      3
+  verify 16 keep 7       1
+  verify 16 keep 8       3
+  verify 16 keep 9       3
+  verify 2 keep 1        42
+  verify 2 keep 2        10
+  verify 3 keep 1        39
+  verify 3 keep 2        9
+  verify 3 keep 3        9
+  verify 4 keep 1        36
+  verify 4 keep 2        5
+  verify 4 keep 3        8
+  verify 4 keep 4        10
+  verify 5 keep 1        38
+  verify 5 keep 2        4
+  verify 5 keep 3        7
+  verify 5 keep 4        8
+  verify 5 keep 5        6
+  verify 6 keep 1        39
+  verify 6 keep 2        9
+  verify 6 keep 3        5
+  verify 6 keep 4        5
+  verify 6 keep 5        8
+  verify 6 keep 6        6
+  verify 7 keep 1        39
+  verify 7 keep 2        6
+  verify 7 keep 3        4
+  verify 7 keep 4        3
+  verify 7 keep 5        4
+  verify 7 keep 6        6
+  verify 7 keep 7        4
+  verify 8 keep 1        38
+  verify 8 keep 2        5
+  verify 8 keep 3        3
+  verify 8 keep 4        4
+  verify 8 keep 5        3
+  verify 8 keep 6        5
+  verify 8 keep 7        4
+  verify 8 keep 8        4
+  verify 9 keep 1        4
+  verify 9 keep 3        1
+  verify 9 keep 8        3
+  verify 9 keep 9        6
+  verify abandoned       22
+  verify batch of 2      18
+  verify batch of 3      5
+  verify batch of 4      16
+prompt of 2100 tokens
+single steps: yes
+  decode batch           25
+  decode of 1            470
+  decode of 2            10
+  decode of 3            13
+  prompt pass            6
+  session replaced       23
+  state read             281
+  tree 1 row 0           18
+  tree 1 row 1           12
+  tree 1 row 2           9
+  tree 1 row 3           49
+  tree 2 row 0           6
+  tree 2 row 1           17
+  tree 2 row 2           12
+  tree 2 row 3           30
+  verify 1 keep 1        49
+  verify 10 keep 4       1
+  verify 11 keep 1       1
+  verify 11 keep 10      2
+  verify 11 keep 2       1
+  verify 11 keep 5       1
+  verify 11 keep 6       1
+  verify 11 keep 8       1
+  verify 12 keep 1       27
+  verify 12 keep 12      3
+  verify 12 keep 3       1
+  verify 12 keep 5       1
+  verify 12 keep 8       3
+  verify 12 keep 9       4
+  verify 13 keep 11      1
+  verify 13 keep 12      1
+  verify 13 keep 4       1
+  verify 13 keep 5       1
+  verify 13 keep 7       1
+  verify 13 keep 8       1
+  verify 14 keep 11      1
+  verify 15 keep 6       2
+  verify 15 keep 9       1
+  verify 16 keep 1       27
+  verify 16 keep 10      1
+  verify 16 keep 16      3
+  verify 16 keep 7       1
+  verify 16 keep 8       3
+  verify 16 keep 9       3
+  verify 2 keep 1        42
+  verify 2 keep 2        10
+  verify 3 keep 1        39
+  verify 3 keep 2        9
+  verify 3 keep 3        9
+  verify 4 keep 1        36
+  verify 4 keep 2        5
+  verify 4 keep 3        8
+  verify 4 keep 4        10
+  verify 5 keep 1        38
+  verify 5 keep 2        4
+  verify 5 keep 3        7
+  verify 5 keep 4        8
+  verify 5 keep 5        6
+  verify 6 keep 1        39
+  verify 6 keep 2        9
+  verify 6 keep 3        5
+  verify 6 keep 4        5
+  verify 6 keep 5        8
+  verify 6 keep 6        6
+  verify 7 keep 1        39
+  verify 7 keep 2        6
+  verify 7 keep 3        4
+  verify 7 keep 4        3
+  verify 7 keep 5        4
+  verify 7 keep 6        6
+  verify 7 keep 7        4
+  verify 8 keep 1        38
+  verify 8 keep 2        5
+  verify 8 keep 3        3
+  verify 8 keep 4        4
+  verify 8 keep 5        3
+  verify 8 keep 6        5
+  verify 8 keep 7        4
+  verify 8 keep 8        4
+  verify 9 keep 1        4
+  verify 9 keep 3        1
+  verify 9 keep 8        3
+  verify 9 keep 9        6
+  verify abandoned       22
+  verify batch of 2      18
+  verify batch of 3      5
+  verify batch of 4      16
+rollback == one-token decoding: yes (0 differences)
+--- strigid-spec-check ---
+prefill 512 tokens 0.276 s = 1853.4 tok/s
+prefill 512 tokens 0.276 s = 1856.5 tok/s
+prefill 512 tokens 0.275 s = 1864.2 tok/s
+prefill 512 tokens 0.275 s = 1863.4 tok/s
+AR screened head: 74.0 tok/s (full 59.8), tokens and chosen logits == full: yes; margin -4.61: 242.8 finite rows a step, 0 differ from FullLogits, tokens == full: yes
+screened head: 32.9 candidates per row, 117.6 tok/s (full 102.8), tokens and chosen logits == full: yes
+drafts per step 2.00
+per step: drafting 1.79 ms (1.79 ms per draft), accept 0.13 ms
+  verify 3 rows: 212 x 21.00 ms, full head 159 x 21.75 ms, screened head 53 x 18.75 ms
+AR   128 tokens 2.27 s = 56.4 tok/s, logits 230bdd72384863a9
+MTP2 128 tokens 1.37 s = 93.3 tok/s, 53 steps, accepted 71.7% of drafts, 2.42 tokens/step
+spec == AR: yes; chunk 77 drafts == chunk 512: yes
+Tree4 128 tokens 1.48 s = 86.7 tok/s (screened 106.8 tok/s), 50 steps, 2.56 tokens/step, modes [39/5/6], alt_wins [2/0], tree == AR: yes (screened yes)
+Tree planned: screened 119.4 tok/s, 2.91 tokens/step, rows 0 8 2 23 0 3 1 7 0 0 0 0 0 0 0 0, planned == AR: yes
+Coupled default T1 min_p .005 seed 1: AR 74.0 tok/s, MTP2 104.1 tok/s 2.03 tokens/step, Tree 103.0 tok/s 2.25 tokens/step modes [48/5/4]; chain == AR: yes, tree == AR: yes, whole rows 60.0 tok/s, == screened: yes
+Coupled default T1 min_p .005 seed 2: AR 73.2 tok/s, MTP2 99.3 tok/s 1.97 tokens/step, Tree 114.9 tok/s 2.56 tokens/step modes [48/0/2]; chain == AR: yes, tree == AR: yes
+Coupled T.7 min_p .05 seed 3: AR 74.1 tok/s, MTP2 113.1 tok/s 2.25 tokens/step, Tree 108.3 tok/s 2.84 tokens/step modes [38/3/4]; chain == AR: yes, tree == AR: yes
+Coupled T1 no min_p seed 4: AR 59.8 tok/s, MTP2 89.4 tok/s 2.00 tokens/step, Tree 93.5 tok/s 2.25 tokens/step modes [52/3/2]; chain == AR: yes, tree == AR: yes
+coupled sampling: spec == AR: yes
+Guided greedy: 487 tokens (whole call: yes), AR 73.4 tok/s (whole rows 58.6), chain 107.3 (2.34 tokens/step), Tree 112.4 (2.45); == whole-row rule: yes, chain == AR: yes, tree == AR: yes, batched == AR: yes; 1461 rows, 1.00 queries a row, 0 not proven by the screen, 0 on the host
+Guided default T1 min_p .005 seed 1: 620 tokens (whole call: yes), AR 73.1 tok/s (whole rows 56.5), chain 97.1 (2.06 tokens/step), Tree 101.2 (2.18); == whole-row rule: yes, chain == AR: yes, tree == AR: yes, batched == AR: yes; 1860 rows, 1.21 queries a row, 0 not proven by the screen, 0 on the host
+Guided default T1 min_p .005 seed 2: 451 tokens (whole call: yes), AR 73.4 tok/s (whole rows 56.6), chain 110.3 (2.39 tokens/step), Tree 110.7 (2.52); == whole-row rule: yes, chain == AR: yes, tree == AR: yes, batched == AR: yes; 1353 rows, 1.16 queries a row, 0 not proven by the screen, 0 on the host
+Guided seed 1, nothing proven: 620 tokens (whole call: yes), AR 56.7 tok/s (whole rows 56.5), chain 39.4 (1.00 tokens/step), Tree 37.8 (1.00); == whole-row rule: yes, chain == AR: yes, tree == AR: yes, batched == AR: yes; 3098 rows, 1.33 queries a row, 3098 not proven by the screen, 879 on the host
+guided selection: every path == whole rows: yes
+--- strigid-batch-check (--batch 8 & --batch 16) ---
+session 0 (prompt 300): identical
+session 1 (prompt 2040): identical
+session 2 (prompt 2047): identical
+session 3 (prompt 2100): identical
+session 4 (prompt 777): identical
+session 5 (prompt 3000): identical
+session 6 (prompt 1500): identical
+session 7 (prompt 4096): identical
+serial 55.5 tok/s, batched 191.0 tok/s aggregate (x3.44)
+screened batched 215.8 tok/s aggregate, tokens == serial: yes
+spec session 0 (prompt 300): 11 tokens, identical
+spec session 1 (prompt 2040): 8 tokens, identical
+spec session 2 (prompt 2047): 11 tokens, identical
+spec session 3 (prompt 2100): 10 tokens, identical
+spec session 4 (prompt 777): 9 tokens, identical
+spec session 5 (prompt 3000): 12 tokens, identical
+spec session 6 (prompt 1500): 11 tokens, identical
+spec session 7 (prompt 4096): 12 tokens, identical
+spec: one Verify per session 82.4 tok/s, VerifyBatch 202.4 tok/s aggregate (x2.46)
+spec: batched drafts == per-session drafts: yes
+draft lanes (greedy and top 32, 3 steps) == per session: yes
+coupled: one-token decoding 72.6 tok/s, VerifyBatch 163.2 tok/s aggregate (1.20 tokens/step a session), batched == serial: yes
+batched == serial: yes
+session 0 (prompt 300): identical
+session 1 (prompt 2040): identical
+session 2 (prompt 2047): identical
+session 3 (prompt 2100): identical
+session 4 (prompt 777): identical
+session 5 (prompt 3000): identical
+session 6 (prompt 1500): identical
+session 7 (prompt 4096): identical
+session 8 (prompt 1100): identical
+session 9 (prompt 2600): identical
+session 10 (prompt 3500): identical
+session 11 (prompt 2900): identical
+session 12 (prompt 1900): identical
+session 13 (prompt 2300): identical
+session 14 (prompt 3900): identical
+session 15 (prompt 2200): identical
+serial 55.7 tok/s, batched 248.4 tok/s aggregate (x4.46)
+screened batched 270.9 tok/s aggregate, tokens == serial: yes
+spec session 0 (prompt 300): 6 tokens, identical
+spec session 1 (prompt 2040): 6 tokens, identical
+spec session 2 (prompt 2047): 6 tokens, identical
+spec session 3 (prompt 2100): 6 tokens, identical
+spec session 4 (prompt 777): 6 tokens, identical
+spec session 5 (prompt 3000): 6 tokens, identical
+spec session 6 (prompt 1500): 6 tokens, identical
+spec session 7 (prompt 4096): 6 tokens, identical
+spec session 8 (prompt 1100): 6 tokens, identical
+spec session 9 (prompt 2600): 6 tokens, identical
+spec session 10 (prompt 3500): 6 tokens, identical
+spec session 11 (prompt 2900): 6 tokens, identical
+spec session 12 (prompt 1900): 6 tokens, identical
+spec session 13 (prompt 2300): 6 tokens, identical
+spec session 14 (prompt 3900): 6 tokens, identical
+spec session 15 (prompt 2200): 6 tokens, identical
+spec: one Verify per session 55.8 tok/s, VerifyBatch 204.1 tok/s aggregate (x3.66)
+spec: batched drafts == per-session drafts: yes
+draft lanes (greedy and top 32, 3 steps) == per session: yes
+coupled: one-token decoding 72.4 tok/s, VerifyBatch 266.6 tok/s aggregate (1.00 tokens/step a session), batched == serial: yes
+batched == serial: yes

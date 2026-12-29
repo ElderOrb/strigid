@@ -616,21 +616,11 @@
     <div class="kpi-card accent-top">
       <div class="kpi-top">
         <span class="kpi-label">Code Edit (15-Tok Copy)</span>
-        <span class="badge badge-accent">181.38 Tok/s Peak</span>
+        <span class="badge badge-accent">170.38 Tok/s Max</span>
       </div>
-      <div class="kpi-num">+10.2%</div>
-      <div class="kpi-transition"><span>158.48 →</span> 174.65 tok/s <span>(3-trial T=0)</span></div>
-      <div class="kpi-foot"><strong>+6.1%</strong> tools (<strong>132.32</strong>) · <strong>121.28</strong> code (<strong>124.1</strong> pk) · <strong>+8.9%</strong> DAG probe</div>
-    </div>
-
-    <div class="kpi-card">
-      <div class="kpi-top">
-        <span class="kpi-label">8-Stream Sampled Sweep</span>
-        <span class="badge badge-green">230.3 Tok/s Decode</span>
-      </div>
-      <div class="kpi-num">+14.2%</div>
-      <div class="kpi-transition"><span>181.36 →</span> 207.18 tok/s <span>(3,200 tok T=1)</span></div>
-      <div class="kpi-foot"><strong>+8.8%–14.2%</strong> across 1..8 T=1 · <strong>220.82</strong> wall / <strong>246.4</strong> dec @ 8 T=0</div>
+      <div class="kpi-num">+6.2%</div>
+      <div class="kpi-transition"><span>157.06 →</span> 166.75 tok/s <span>(4-trial A/B/B/A)</span></div>
+      <div class="kpi-foot"><strong>+7.4%</strong> math probe (<strong>128.5</strong>) · <strong>+4.5%</strong> 16k QA (<strong>96.0</strong>) · <strong>+2.5%</strong> think T=0</div>
     </div>
 
     <div class="kpi-card">
@@ -640,27 +630,37 @@
       </div>
       <div class="kpi-num">4.0×</div>
       <div class="kpi-transition"><span>130.2 →</span> 32.9 rows <span>(exact head/row)</span></div>
-      <div class="kpi-foot"><strong>74.0 tok/s</strong> pure AR · <strong>18.74 ms</strong> 3-row verify · <strong>75.51%</strong> MTP acceptance</div>
+      <div class="kpi-foot"><strong>74.0 tok/s</strong> pure AR · <strong>18.74 ms</strong> 3-row verify · <strong>+4.1%</strong> 8-sess VerifyBatch</div>
     </div>
 
     <div class="kpi-card">
       <div class="kpi-top">
-        <span class="kpi-label">20-WGP Prefill &amp; Agent</span>
-        <span class="badge badge-blue">2,840.8 Tok/s Peak</span>
+        <span class="kpi-label">MTP Draft Acceptance</span>
+        <span class="badge badge-green">109k Matched Tok</span>
       </div>
-      <div class="kpi-num">&minus;18.6%</div>
-      <div class="kpi-transition"><span>1.77 s →</span> 1.44 s <span>(38k agent turn)</span></div>
-      <div class="kpi-foot"><strong>+4.8%</strong> 8k prefill (<strong>2,839 tok/s</strong>) · <strong>2,760</strong> @ 32k (<strong>2,790</strong> pk) · <strong>0.66 s</strong> TTFT</div>
+      <div class="kpi-num">+1.55pp</div>
+      <div class="kpi-transition"><span>73.52% →</span> 75.07% <span>(interleaved SignRow)</span></div>
+      <div class="kpi-foot"><strong>+3.8%</strong> think T=1 (<strong>84.5</strong>) · <strong>+3.2%</strong> 1-stream T=1 · <strong>202.2 / 221.1</strong> @ 8</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">8-Session VerifyBatch</span>
+        <span class="badge badge-blue">20-WGP Prefill Kept</span>
+      </div>
+      <div class="kpi-num">+4.1%</div>
+      <div class="kpi-transition"><span>194.4 →</span> 202.4 tok/s <span>(215.8 AR · 270.9 @16)</span></div>
+      <div class="kpi-foot"><strong>2,852 / 2,842</strong> @ 8k/32k · <strong>&minus;2.7%</strong> 38k agent (<strong>1.55 s</strong>) · <strong>50.4 GiB</strong> free</div>
     </div>
   </section>
 
   <!-- MIDDLE COMPARISON PANELS -->
   <section class="compare-grid">
-    <!-- Left: 3-Stage ScreenHead, 20-WGP Prefill & 8-Session VerifyBatch -->
+    <!-- Left: 3-Stage ScreenHead, MTP Yield & 8-Session VerifyBatch -->
     <div class="panel">
       <div class="panel-head">
-        <span class="panel-title">ScreenHead Pruning, 20-WGP Prefill &amp; 38k Agent Loop</span>
-        <span class="panel-sub">Exact LM-Head Rows Evaluated (lower = faster) &amp; Cold Prefill / Agent Speedups</span>
+        <span class="panel-title">ScreenHead Pruning, MTP Yield &amp; 8-Session Batch (A/B/B/A)</span>
+        <span class="panel-sub">Exact LM-Head Rows Evaluated (lower = faster), Matched-Mix MTP Acceptance &amp; GPU Batch</span>
       </div>
 
       <div class="prefill-rows">
@@ -682,145 +682,145 @@
             </div>
           </div>
           <div class="pf-ttft">
-            <span>min_p finite rows: 854.5 → 242.8/step · pure AR: 73.1 → 74.0 tok/s</span>
+            <span>min_p rows: 854.5 → 242.8 · pure AR: 73.1 → 74.0 tok/s</span>
             <strong>+17 MiB Sketch</strong>
           </div>
         </div>
 
         <div class="pf-item">
           <div class="pf-head">
-            <span class="pf-name">Cold Prefill — 8k &amp; 32k <span>(20-WGP idx_side_ Overlap)</span></span>
-            <span class="badge badge-green">+4.8% @ 8k · 2,841 Pk</span>
+            <span class="pf-name">MTP Draft Acceptance <span>(109k Counterbalanced A/B/B/A Tok)</span></span>
+            <span class="badge badge-green">+1.55 pp Yield</span>
           </div>
           <div class="pf-bars">
             <div class="pf-bar-line">
               <span class="ver-lbl">v0.7.0</span>
-              <div class="track"><div class="fill-prev" style="width: 90.3%;"></div></div>
-              <span class="val-lbl">2,708 tok/s (8k)</span>
+              <div class="track"><div class="fill-prev" style="width: 73.5%;"></div></div>
+              <span class="val-lbl">73.52% (57.1k/77.7k)</span>
             </div>
             <div class="pf-bar-line">
               <span class="ver-lbl v71">v0.7.1</span>
-              <div class="track"><div class="fill-v71-blue" style="width: 94.6%;"></div></div>
-              <span class="val-lbl v71">2,839 tok/s (8k)</span>
+              <div class="track"><div class="fill-v71-blue" style="width: 75.1%;"></div></div>
+              <span class="val-lbl v71">75.07% (57.4k/76.5k)</span>
             </div>
           </div>
           <div class="pf-ttft">
-            <span>32k: 2,726 → 2,760 tok/s (2,790 pk) · 100k: 2,654 tok/s</span>
-            <strong>All 20 WGPs Active</strong>
+            <span>20-WGP prefill kept: 2,852 @ 8k · 2,842 @ 32k · 2,656 @ 100k</span>
+            <strong>&minus;1,179 Drafts</strong>
           </div>
         </div>
 
         <div class="pf-item">
           <div class="pf-head">
-            <span class="pf-name">38k Coding-Agent Warm Turn &amp; 8-Sess Batch</span>
-            <span class="badge badge-green">&minus;18.6% Turn Wall</span>
+            <span class="pf-name">8-Session GPU VerifyBatch &amp; 38k Matched Agent</span>
+            <span class="badge badge-green">+4.1% VerifyBatch</span>
           </div>
           <div class="pf-bars">
             <div class="pf-bar-line">
               <span class="ver-lbl">v0.7.0</span>
-              <div class="track"><div class="fill-prev" style="width: 88.5%;"></div></div>
-              <span class="val-lbl">1.77 s / turn (16t)</span>
+              <div class="track"><div class="fill-prev" style="width: 86.4%;"></div></div>
+              <span class="val-lbl">194.4 tok/s (8-sess)</span>
             </div>
             <div class="pf-bar-line">
               <span class="ver-lbl v71">v0.7.1</span>
-              <div class="track"><div class="fill-v71-dark" style="width: 72.0%;"></div></div>
-              <span class="val-lbl v71">1.44 s / turn (16t)</span>
+              <div class="track"><div class="fill-v71-dark" style="width: 90.0%;"></div></div>
+              <span class="val-lbl v71">202.4 tok/s (8-sess)</span>
             </div>
           </div>
           <div class="pf-ttft">
-            <span>8-sess GPU batch: 215.9 AR · 202.4 Verify (+4.1%) · 270.6 @ 16s</span>
-            <strong>16/16 Tool Turns</strong>
+            <span>32 matched 38k turns: 1.59 → 1.55 s (&minus;2.7%, 0.66 s TTFT)</span>
+            <strong>0 Diffs (8 &amp; 16s)</strong>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Right: Decode & Concurrency Gains -->
+    <!-- Right: Counterbalanced A/B/B/A Decode & Concurrency Medians -->
     <div class="panel">
       <div class="panel-head">
-        <span class="panel-title">Strictly Matched Decode &amp; Concurrency Throughput (v0.7.0 vs v0.7.1)</span>
-        <span class="panel-sub">Full-Budget Sweep-to-Sweep (400..3,200 tok) &amp; Main-to-Main (ab) HTTP tok/s · Scale: 0–225 tok/s</span>
+        <span class="panel-title">Counterbalanced A/B/B/A Decode &amp; Concurrency Medians (v0.7.0 vs v0.7.1)</span>
+        <span class="panel-sub">4–7 Matched Full-Budget Trials/Seeds · Byte-Identical Greedy Prompts · Scale: 0–225 tok/s</span>
       </div>
 
       <div class="decode-table">
         <div class="dt-row">
           <div class="dt-name">8 Streams Sweep <span>(3,200 tok T=0)</span></div>
           <div class="dual-track">
-            <div class="mini-track"><div class="fill-prev" style="width: 95.3%;"></div></div>
-            <div class="mini-track"><div class="fill-v71-dark" style="width: 98.1%;"></div></div>
+            <div class="mini-track"><div class="fill-prev" style="width: 98.2%;"></div></div>
+            <div class="mini-track"><div class="fill-v71-dark" style="width: 98.2%;"></div></div>
           </div>
-          <div class="dt-nums">214.42 → <strong>220.82</strong></div>
-          <div class="dt-gain">+3.0%</div>
+          <div class="dt-nums">220.94 → <strong>221.06</strong></div>
+          <div class="dt-gain">+0.1%</div>
         </div>
 
         <div class="dt-row">
-          <div class="dt-name">8 Streams Sweep <span>(3,200 tok T=1)</span></div>
+          <div class="dt-name">8 Streams Sweep <span>(7 seeds T=1)</span></div>
           <div class="dual-track">
-            <div class="mini-track"><div class="fill-prev" style="width: 80.6%;"></div></div>
-            <div class="mini-track"><div class="fill-v71-blue" style="width: 92.1%;"></div></div>
+            <div class="mini-track"><div class="fill-prev" style="width: 89.1%;"></div></div>
+            <div class="mini-track"><div class="fill-v71-blue" style="width: 89.8%;"></div></div>
           </div>
-          <div class="dt-nums">181.36 → <strong>207.18</strong></div>
-          <div class="dt-gain">+14.2%</div>
+          <div class="dt-nums">200.57 → <strong>202.15</strong></div>
+          <div class="dt-gain">+0.8%</div>
         </div>
 
         <div class="dt-row">
-          <div class="dt-name">Code Edit Greedy <span>(181.4 pk)</span></div>
+          <div class="dt-name">Code Edit Greedy <span>(170.4 max)</span></div>
           <div class="dual-track">
-            <div class="mini-track"><div class="fill-prev" style="width: 70.4%;"></div></div>
-            <div class="mini-track"><div class="fill-v71" style="width: 77.6%;"></div></div>
+            <div class="mini-track"><div class="fill-prev" style="width: 69.8%;"></div></div>
+            <div class="mini-track"><div class="fill-v71" style="width: 74.1%;"></div></div>
           </div>
-          <div class="dt-nums">158.48 → <strong>174.65</strong></div>
-          <div class="dt-gain">+10.2%</div>
+          <div class="dt-nums">157.06 → <strong>166.75</strong></div>
+          <div class="dt-gain">+6.2%</div>
         </div>
 
         <div class="dt-row">
-          <div class="dt-name">4 Streams Sweep <span>(1,600 tok T=1)</span></div>
+          <div class="dt-name">Code Probe <span>(C++20 T=0, 3t)</span></div>
           <div class="dual-track">
-            <div class="mini-track"><div class="fill-prev" style="width: 70.2%;"></div></div>
-            <div class="mini-track"><div class="fill-v71-blue" style="width: 76.4%;"></div></div>
+            <div class="mini-track"><div class="fill-prev" style="width: 62.4%;"></div></div>
+            <div class="mini-track"><div class="fill-v71" style="width: 64.0%;"></div></div>
           </div>
-          <div class="dt-nums">157.99 → <strong>171.88</strong></div>
-          <div class="dt-gain">+8.8%</div>
+          <div class="dt-nums">140.37 → <strong>144.04</strong></div>
+          <div class="dt-gain">+2.6%</div>
         </div>
 
         <div class="dt-row">
-          <div class="dt-name">2 Streams Sweep <span>(800 tok T=0)</span></div>
+          <div class="dt-name">Mod-Math Probe <span>(874 tok T=0)</span></div>
           <div class="dual-track">
-            <div class="mini-track"><div class="fill-prev" style="width: 64.5%;"></div></div>
-            <div class="mini-track"><div class="fill-v71-dark" style="width: 68.0%;"></div></div>
+            <div class="mini-track"><div class="fill-prev" style="width: 53.2%;"></div></div>
+            <div class="mini-track"><div class="fill-v71" style="width: 57.1%;"></div></div>
           </div>
-          <div class="dt-nums">145.19 → <strong>152.90</strong></div>
-          <div class="dt-gain">+5.3%</div>
+          <div class="dt-nums">119.64 → <strong>128.54</strong></div>
+          <div class="dt-gain">+7.4%</div>
         </div>
 
         <div class="dt-row">
-          <div class="dt-name">Tool-Call Greedy <span>(133.8 pk)</span></div>
+          <div class="dt-name">Thinking Greedy <span>(RAID T=0, 4t)</span></div>
           <div class="dual-track">
-            <div class="mini-track"><div class="fill-prev" style="width: 55.4%;"></div></div>
-            <div class="mini-track"><div class="fill-v71" style="width: 58.8%;"></div></div>
+            <div class="mini-track"><div class="fill-prev" style="width: 45.8%;"></div></div>
+            <div class="mini-track"><div class="fill-v71" style="width: 47.0%;"></div></div>
           </div>
-          <div class="dt-nums">124.76 → <strong>132.32</strong></div>
-          <div class="dt-gain">+6.1%</div>
+          <div class="dt-nums">103.16 → <strong>105.72</strong></div>
+          <div class="dt-gain">+2.5%</div>
         </div>
 
         <div class="dt-row">
-          <div class="dt-name">1 Stream Sweep <span>(400 tok T=0)</span></div>
+          <div class="dt-name">16k Context QA <span>(no code copy)</span></div>
           <div class="dual-track">
-            <div class="mini-track"><div class="fill-prev" style="width: 48.1%;"></div></div>
-            <div class="mini-track"><div class="fill-v71" style="width: 52.2%;"></div></div>
+            <div class="mini-track"><div class="fill-prev" style="width: 40.8%;"></div></div>
+            <div class="mini-track"><div class="fill-v71" style="width: 42.7%;"></div></div>
           </div>
-          <div class="dt-nums">108.17 → <strong>117.49</strong></div>
-          <div class="dt-gain">+8.6%</div>
+          <div class="dt-nums">91.83 → <strong>95.97</strong></div>
+          <div class="dt-gain">+4.5%</div>
         </div>
 
         <div class="dt-row">
-          <div class="dt-name">1 Stream Sweep <span>(400 tok T=1)</span></div>
+          <div class="dt-name">Thinking Sampled <span>(RAID T=1, 4t)</span></div>
           <div class="dual-track">
-            <div class="mini-track"><div class="fill-prev" style="width: 38.3%;"></div></div>
-            <div class="mini-track"><div class="fill-v71-blue" style="width: 43.8%;"></div></div>
+            <div class="mini-track"><div class="fill-prev" style="width: 36.2%;"></div></div>
+            <div class="mini-track"><div class="fill-v71-blue" style="width: 37.6%;"></div></div>
           </div>
-          <div class="dt-nums">86.25 → <strong>98.49</strong></div>
-          <div class="dt-gain">+14.2%</div>
+          <div class="dt-nums">81.45 → <strong>84.52</strong></div>
+          <div class="dt-gain">+3.8%</div>
         </div>
       </div>
     </div>
@@ -846,18 +846,18 @@
       </div>
       <div class="lever-title">16-Row Context Copies + 262k O(1)</div>
       <p class="lever-desc">
-        Verifies 15 copied tokens in 1 pass without MTP (or 7 after 1 MTP confirm) across full <code>262k</code> history (<code>+10.2%</code> edit to <code>174.7 tok/s</code>, <code>181.4</code> pk).
+        Verifies 15 copied tokens in 1 pass without MTP (or 7 after 1 MTP confirm) across full <code>262k</code> history (<code>+6.2%</code> edit to <code>166.8</code>, <code>+7.4%</code> math, <code>+4.5%</code> 16k QA).
       </p>
     </div>
 
     <div class="lever">
       <div class="lever-head">
         <span class="lever-tag">LEVER 03</span>
-        <span class="badge badge-green">75.51% MTP Acc</span>
+        <span class="badge badge-green">75.07% MTP Acc</span>
       </div>
       <div class="lever-title">Interleaved SignRow MTP Shortlist</div>
       <p class="lever-desc">
-        Interleaves vocab rows across 128 sign chunks so clustered token IDs never crowd top-16 slots (<code>+8.8%–14.2%</code> sampled 1..8 sweep, <code>207.2 tok/s</code> @ 8 T=1).
+        Interleaves vocab rows across 128 sign chunks so clustered token IDs never crowd top-16 slots (<code>+1.55 pp</code> MTP yield across <code>109k</code> matched tok, <code>+3.8%</code> think T=1).
       </p>
     </div>
 
@@ -868,15 +868,15 @@
       </div>
       <div class="lever-title">16-WGP side_ Mask, 20-WGP Prefill &amp; Cache</div>
       <p class="lever-desc">
-        Leaves 4 WGPs free for decode <code>stream_</code>, runs prefill overlap on all 20 WGPs via <code>idx_side_</code> (<code>2,839 tok/s</code> @ 8k), and protects queued prompt checkpoints (<code>#2649</code>).
+        Leaves 4 WGPs free for decode <code>stream_</code>, preserves full 20-WGP prefill via <code>idx_side_</code> (<code>2,852 tok/s</code> @ 8k), and protects queued prompt checkpoints (<code>#2649</code>).
       </p>
     </div>
   </section>
 
   <!-- FOOTER -->
   <footer class="footer">
-    <span><strong>github.com/strigid-ai/strigid</strong> · Tag <code>v0.7.1</code> · Settled Free RAM: <strong>50.37 GiB</strong> (8 × 262k slots, +17 MiB sketch)</span>
-    <span>30/30 JSON · 80/80 Tools (<strong>0.52 s</strong>) · 8-Stream Decode: <strong>246.4</strong> T=0 / <strong>230.3</strong> T=1 tok/s</span>
+    <span><strong>github.com/strigid-ai/strigid</strong> · Tag <code>v0.7.1</code> (A/B/B/A Validated) · Settled Free RAM: <strong>50.40 GiB</strong> (8 × 262k slots)</span>
+    <span>30/30 JSON · 80/80 Tools (<strong>0.46 s</strong>) · 8-Stream Decode: <strong>246.1</strong> T=0 / <strong>222.9</strong> T=1 tok/s</span>
   </footer>
 
 </div>
