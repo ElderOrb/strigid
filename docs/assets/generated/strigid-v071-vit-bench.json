@@ -1,0 +1,42 @@
+{
+  "224x224": {
+    "prompt_tokens": 90,
+    "ttft_median_s": 0.1574,
+    "ttft_min_s": 0.157,
+    "trials_s": [
+      0.1574,
+      0.157,
+      0.1579
+    ]
+  },
+  "640x480": {
+    "prompt_tokens": 450,
+    "ttft_median_s": 0.4074,
+    "ttft_min_s": 0.4068,
+    "trials_s": [
+      0.4074,
+      0.4076,
+      0.4068
+    ]
+  },
+  "1024x1024": {
+    "prompt_tokens": 1424,
+    "ttft_median_s": 1.1592,
+    "ttft_min_s": 1.1558,
+    "trials_s": [
+      1.1638,
+      1.1592,
+      1.1558
+    ]
+  },
+  "1540x1540": {
+    "prompt_tokens": 3098,
+    "ttft_median_s": 2.8637,
+    "ttft_min_s": 2.8556,
+    "trials_s": [
+      2.8556,
+      2.8637,
+      2.8666
+    ]
+  }
+}

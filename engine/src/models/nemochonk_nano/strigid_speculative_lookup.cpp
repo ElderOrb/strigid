@@ -725,4 +725,76 @@ std::vector<std::int32_t> StrigidSessionLookup::DraftTail(
   return out;
 }
 
+void StrigidSessionLookup::Observe(std::span<const std::int32_t> history) {
+  if (history.size() >= kKeyTokens)
+    SyncIndex(history);
+}
+
+bool StrigidSessionLookup::HasNgramIdiom(std::span<const std::int32_t> history,
+                                         std::int32_t current_token,
+                                         std::size_t short_depth,
+                                         bool sampled) const {
+  if (!ngram_table_ || !ngram_table_->valid() || short_depth == 0)
+    return false;
+  const std::uint16_t min_conf =
+      sampled ? 55705U /* ~0.85 */ : 53739U /* ~0.82 */;
+  const auto hit =
+      ngram_table_->Lookup(history, current_token, short_depth, min_conf);
+  return hit.size() >= std::min<std::size_t>(2, short_depth);
+}
+
+StrigidSessionLookup::LongRangeCopy StrigidSessionLookup::FindLongRangeCopy(
+    std::span<const std::int32_t> history, std::int32_t current_token,
+    std::size_t least, std::size_t depth) {
+  constexpr std::size_t kLongest = 32;
+  LongRangeCopy out;
+  const std::size_t n = history.size() + 1;
+  if (depth == 0 || n <= kKeyTokens || least > n - 1)
+    return out;
+
+  SyncIndex(history);
+
+  const std::int32_t k0 = TokenAt(history, current_token, n - 3);
+  const std::int32_t k1 = TokenAt(history, current_token, n - 2);
+  const std::int32_t k2 = current_token;
+  const Bucket& bucket = table_[Hash3(k0, k1, k2) & (kHashBuckets - 1)];
+
+  std::size_t best_from = 0;
+  for (std::size_t s = 0; s < kSlotsPerBucket; ++s) {
+    const std::size_t slot =
+        (bucket.next + kSlotsPerBucket - 1 - s) & (kSlotsPerBucket - 1);
+    const std::size_t cand_end = bucket.ends[slot];
+    if (cand_end < kKeyTokens || cand_end >= n)
+      continue;
+    if (history[cand_end - 1] != k2 || history[cand_end - 2] != k1 ||
+        history[cand_end - 3] != k0) {
+      continue;
+    }
+    std::size_t len = 3;
+    const std::size_t limit = std::min({kLongest, cand_end, n});
+    while (len < limit &&
+           history[cand_end - 1 - len] ==
+               TokenAt(history, current_token, n - 1 - len)) {
+      ++len;
+    }
+    if (len >= least &&
+        (len > out.match || (len == out.match && cand_end > best_from))) {
+      out.match = len;
+      best_from = cand_end;
+      if (out.match == kLongest)
+        break;
+    }
+  }
+
+  if (out.match == 0)
+    return out;
+  out.tokens.reserve(depth);
+  for (std::size_t j = 0; j < depth; ++j) {
+    out.tokens.push_back(
+        best_from + j < n ? TokenAt(history, current_token, best_from + j)
+                          : out.tokens[best_from + j - n]);
+  }
+  return out;
+}
+
 }  // namespace gufo::models::nemochonk::strigid
