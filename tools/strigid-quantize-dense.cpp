@@ -23,17 +23,30 @@
 //     96-row ssm_{alpha,beta}.weight in Q8_0.
 //   --preset ultra
 //     Adds the 8 global MQA layers' attn_{q,k,v}.weight in IQ4_NL as well.
+//   --preset q8
+//     Keeps all MXFP4 routed experts byte-for-byte and widens required
+//     tensors to F32, but quantizes every remaining dense/MTP/head projection
+//     directly from BF16 to Q8_0 (full 8-bit dense control, no IQ4_NL).
+//
+// Builds on Linux (POSIX) and Windows (MSVC, use /openmp for speed).
 //
 // Usage:
 //   strigid-quantize-dense --in <master-bf16-mxfp4.gguf> --out <out.gguf>
-//                          [--preset safe|aggressive|ultra]
+//                          [--preset safe|aggressive|ultra|q8]
 
 #include <fcntl.h>
 #ifdef _OPENMP
 #include <omp.h>
 #endif
+#ifdef _WIN32
+#define NOMINMAX
+#include <io.h>
+#include <sys/stat.h>
+#include <windows.h>
+#else
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -63,6 +76,7 @@ enum class Preset {
   kSafe,
   kAggressive,
   kUltra,
+  kQ8,
 };
 
 constexpr std::int8_t kIq4NlValues[16] = {
@@ -270,13 +284,66 @@ void QuantizeBlockIq4Nl(const float* x, BlockIq4Nl* out) noexcept {
                                            ((best_q[j + 16] & 0x0Fu) << 4));
 }
 
+int OpenReadOnly(const std::string& path) {
+#ifdef _WIN32
+  return _open(path.c_str(), _O_RDONLY | _O_BINARY);
+#else
+  return ::open(path.c_str(), O_RDONLY);
+#endif
+}
+
+int OpenWriteTrunc(const std::string& path) {
+#ifdef _WIN32
+  return _open(path.c_str(),
+               _O_CREAT | _O_TRUNC | _O_WRONLY | _O_BINARY,
+               _S_IREAD | _S_IWRITE);
+#else
+  return ::open(path.c_str(), O_CREAT | O_TRUNC | O_WRONLY, 0644);
+#endif
+}
+
+void CloseFile(int fd) {
+#ifdef _WIN32
+  _close(fd);
+#else
+  ::close(fd);
+#endif
+}
+
+void SyncFile(int fd) {
+#ifdef _WIN32
+  if (_commit(fd) != 0)
+    throw std::runtime_error("commit failed");
+#else
+  if (::fsync(fd) != 0)
+    throw std::runtime_error("fsync failed");
+#endif
+}
+
+void RenameFile(const std::string& from, const std::string& to) {
+#ifdef _WIN32
+  if (!::MoveFileExA(from.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING))
+    throw std::runtime_error("rename failed: " + to);
+#else
+  if (::rename(from.c_str(), to.c_str()) != 0)
+    throw std::runtime_error("rename failed: " + to);
+#endif
+}
+
 void ReadExact(int fd, void* buf, std::size_t n, std::uint64_t off) {
   auto* p = static_cast<std::uint8_t*>(buf);
   std::size_t done = 0;
   while (done < n) {
+    const std::size_t want = std::min<std::size_t>(n - done, 1u << 26);
+#ifdef _WIN32
+    const __int64 pos = static_cast<__int64>(off + done);
+    if (_lseeki64(fd, pos, SEEK_SET) != pos)
+      throw std::runtime_error("seek error");
+    const int r = _read(fd, p + done, static_cast<unsigned int>(want));
+#else
     const ssize_t r =
-        ::pread(fd, p + done, std::min<std::size_t>(n - done, 1u << 26),
-                static_cast<off_t>(off + done));
+        ::pread(fd, p + done, want, static_cast<off_t>(off + done));
+#endif
     if (r <= 0)
       throw std::runtime_error("unexpected EOF or read error");
     done += static_cast<std::size_t>(r);
@@ -287,8 +354,12 @@ void WriteExact(int fd, const void* buf, std::size_t n) {
   const auto* p = static_cast<const std::uint8_t*>(buf);
   std::size_t done = 0;
   while (done < n) {
-    const ssize_t w =
-        ::write(fd, p + done, std::min<std::size_t>(n - done, 1u << 26));
+    const std::size_t want = std::min<std::size_t>(n - done, 1u << 26);
+#ifdef _WIN32
+    const int w = _write(fd, p + done, static_cast<unsigned int>(want));
+#else
+    const ssize_t w = ::write(fd, p + done, want);
+#endif
     if (w <= 0)
       throw std::runtime_error("write error");
     done += static_cast<std::size_t>(w);
@@ -453,7 +524,7 @@ std::uint32_t ChooseTargetType(const TensorEntry& t, Preset preset,
 
   const int il = ParseBlockIndex(t.name);
   // Trunk blocks are 0..39; block 40 is the embedded MTP head (stays Q8_0).
-  if (il >= 0 && il < 40) {
+  if (preset != Preset::kQ8 && il >= 0 && il < 40) {
     if (EndsWith(t.name, ".ffn_up.weight") ||
         EndsWith(t.name, ".ffn_up_shexp.weight") ||
         EndsWith(t.name, ".attn_output.weight") ||
@@ -510,7 +581,7 @@ int main(int argc, char** argv) {
       std::fprintf(
           stderr,
           "usage: %s --in <master.gguf> --out <out.gguf> "
-          "[--preset safe|aggressive|ultra]\n",
+          "[--preset safe|aggressive|ultra|q8]\n",
           argv[0]);
       return 2;
     }
@@ -521,10 +592,12 @@ int main(int argc, char** argv) {
       preset = Preset::kAggressive;
     else if (preset_str == "ultra")
       preset = Preset::kUltra;
+    else if (preset_str == "q8")
+      preset = Preset::kQ8;
     else
       throw std::runtime_error("unknown preset: " + preset_str);
 
-    const int in_fd = ::open(in_path.c_str(), O_RDONLY);
+    const int in_fd = OpenReadOnly(in_path);
     if (in_fd < 0)
       throw std::runtime_error("cannot open input GGUF: " + in_path);
 
@@ -609,8 +682,7 @@ int main(int argc, char** argv) {
     std::fflush(stdout);
 
     const std::string tmp_path = out_path + ".part";
-    const int out_fd =
-        ::open(tmp_path.c_str(), O_CREAT | O_TRUNC | O_WRONLY, 0644);
+    const int out_fd = OpenWriteTrunc(tmp_path);
     if (out_fd < 0)
       throw std::runtime_error("cannot open output GGUF: " + tmp_path);
 
@@ -760,12 +832,10 @@ int main(int argc, char** argv) {
       }
     }
 
-    if (::fsync(out_fd) != 0)
-      throw std::runtime_error("fsync failed");
-    ::close(out_fd);
-    ::close(in_fd);
-    if (::rename(tmp_path.c_str(), out_path.c_str()) != 0)
-      throw std::runtime_error("rename failed: " + out_path);
+    SyncFile(out_fd);
+    CloseFile(out_fd);
+    CloseFile(in_fd);
+    RenameFile(tmp_path, out_path);
 
     std::printf("DONE: %s (%.2f GiB total)\n", out_path.c_str(),
                 static_cast<double>(dst_data_start + written_off) /

@@ -69,7 +69,15 @@ Strigid `v0.7.1`'s recommended production configuration (`128.5–144.0 tok/s` d
    # Optional: remove the 59.9 GB BF16-dense master source file once verified:
    rm -f /models/nemochonk-nano-95b-a7b/NemoChonk-Nano-95B-A7B-Preview-MXFP4-MTP.gguf
    ```
-   *(Variants: pass `--preset safe` to keep the 32 GDP `attn_{q,k,v}` projections in `Q8_0` as well (`50.97 GiB`), or use `llama-quantize ... Q8_0` without `--allow-requantize` to produce the `v0.4.0` full 8-bit dense `NemoChonk-Nano-95B-A7B-Preview-MXFP4-Q8_0-MTP.gguf` (`51.39 GiB`).)*
+   *(Variants: pass `--preset safe` to keep the 32 GDP `attn_{q,k,v}` projections in `Q8_0` as well (`50.97 GiB`), or pass `--preset q8` to quantize all dense/MTP/head projections directly from `BF16` to `Q8_0` while copying the native `MXFP4` experts byte-for-byte — the `v0.4.0` full 8-bit dense `NemoChonk-Nano-95B-A7B-Preview-MXFP4-Q8_0-MTP.gguf` (`51.39 GiB`). Prefer `--preset q8` over `llama-quantize ... Q8_0`, because current `llama-quantize` releases may re-quantize the `MXFP4` experts to `Q8_0` and cast small `F32` hyper-connection tensors to `F16`.)*
+
+   On Windows, build `strigid-quantize-dense` with MSVC x64 (no container required):
+   ```bat
+   cl /nologo /O2 /std:c++20 /EHsc /openmp /Fe:strigid-quantize-dense.exe tools\strigid-quantize-dense.cpp
+   strigid-quantize-dense.exe --preset q8 ^
+     --in NemoChonk-Nano-95B-A7B-Preview-MXFP4-MTP.gguf ^
+     --out NemoChonk-Nano-95B-A7B-Preview-MXFP4-Q8_0-MTP.gguf
+   ```
 
 | Final Staged File (`/models/nemochonk-nano-95b-a7b/`) | Size | Role |
 |---|---:|---|
